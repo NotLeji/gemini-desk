@@ -1,0 +1,21 @@
+# Local-only private rules & secrets (NEVER commit)
+private.md
+.env
+.env.*
+
+# Rust / Tauri
+target/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Node / Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
