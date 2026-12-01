@@ -464,10 +464,10 @@ impl McpAggregatorClient for McpAggregator {
                 let st = statuses.get(name);
                 let status = if !srv.enabled {
                     "disabled"
-                } else if let Some(s) = st.map(|x| x.status.as_str()).filter(|s| !s.is_empty()) {
-                    s
                 } else {
-                    "idle"
+                    st.map(|x| x.status.as_str())
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or("idle")
                 };
                 let transport = if srv.command.is_some() {
                     "stdio"
