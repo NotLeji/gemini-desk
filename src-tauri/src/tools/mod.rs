@@ -3,7 +3,6 @@ pub mod guard;
 pub mod pty;
 pub mod skills;
 
-use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
@@ -130,7 +129,7 @@ impl UnifiedToolDispatcher {
     }
 
     #[cfg(test)]
-    pub fn for_test(workspace: PathBuf) -> Self {
+    pub fn for_test(workspace: std::path::PathBuf) -> Self {
         let cfg = AppConfig {
             active_workspace: Some(workspace),
             ..AppConfig::default()
