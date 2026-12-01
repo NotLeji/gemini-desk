@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[allow(dead_code)]
+mod aggregator;
+#[allow(dead_code)]
 mod config;
 #[allow(dead_code)]
 mod db;
@@ -10,6 +12,8 @@ mod error;
 mod mcp_server;
 #[allow(dead_code)]
 mod tools;
+#[allow(dead_code)]
+mod tunnel;
 
 #[tauri::command]
 fn bridge_emit(_event_type: String, _payload_json: String) {}
