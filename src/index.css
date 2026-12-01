@@ -1,1 +1,94 @@
 @import "tailwindcss";
+
+:root {
+  --bg-ground: #050506;
+  --bg-chrome: #0b0b0d;
+  --bg-nav: #09090b;
+  --bg-surface: #131316;
+  --bg-surface-active: #18181c;
+  --ink-primary: #f2f2f4;
+  --ink-secondary: #d4d4d8;
+  --ink-muted: #a1a1aa;
+  --line-subtle: #1e1e22;
+  --line-interactive: #2a2a30;
+  --accent-signal: #3df5a8;
+  --accent-signal-tint: #0d1f18;
+  --accent-signal-border: #1b4332;
+  --amber-warn: #fbbf24;
+  --amber-tint: #231a08;
+  --danger-bg: #3f151b;
+  --danger-border: #dc2626;
+  --danger-ink: #fee2e2;
+  --danger-muted: #fca5a5;
+  --cta-bg: #ededed;
+  --cta-ink: #050506;
+  --font-sans: "Instrument Sans", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrainsMono Nerd Font Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  --ease-relay: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bg-ground);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.relay-transition {
+  transition:
+    background-color 160ms var(--ease-relay),
+    border-color 160ms var(--ease-relay),
+    color 160ms var(--ease-relay),
+    transform 160ms var(--ease-relay),
+    opacity 160ms var(--ease-relay);
+}
+
+.relay-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background-color: #ffffff;
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--accent-signal);
+  outline-offset: 2px;
+}
+
+@keyframes airlock-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.airlock-line-active {
+  background-color: var(--accent-signal);
+  animation: airlock-pulse 1.4s ease-in-out infinite;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-interactive) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .relay-transition,
+  .relay-cta:hover:not(:disabled),
+  .airlock-line-active {
+    transition: none !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
