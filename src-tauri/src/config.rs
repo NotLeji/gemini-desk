@@ -79,7 +79,7 @@ impl AppConfig {
                 .mode(0o600)
                 .open(path)?;
             file.write_all(data.as_bytes())?;
-            return Ok(());
+            Ok(())
         }
         #[cfg(not(unix))]
         {
