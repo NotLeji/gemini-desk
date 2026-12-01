@@ -65,12 +65,12 @@ pub fn build_router(state: Arc<McpServerState>) -> Router {
         .merge(oauth_router)
 }
 
-fn authenticate_request(state: &McpServerState, headers: &HeaderMap) -> Result<(), Response> {
+fn authenticate_request(state: &McpServerState, headers: &HeaderMap) -> Option<Response> {
     let auth_header = headers
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok());
     if state.oauth.verify_bearer(auth_header).is_ok() {
-        return Ok(());
+        return None;
     }
     let base = state.oauth.public_base_url(headers);
     let challenge =
@@ -83,7 +83,7 @@ fn authenticate_request(state: &McpServerState, headers: &HeaderMap) -> Result<(
     if let Ok(val) = HeaderValue::from_str(&challenge) {
         resp.headers_mut().insert(header::WWW_AUTHENTICATE, val);
     }
-    Err(resp)
+    Some(resp)
 }
 
 fn attach_session_header(resp: &mut Response, session_id: &str) {
@@ -97,7 +97,7 @@ async fn mcp_post_handler(
     headers: HeaderMap,
     Json(req): Json<JsonRpcRequest>,
 ) -> Response {
-    if let Err(unauth) = authenticate_request(&state, &headers) {
+    if let Some(unauth) = authenticate_request(&state, &headers) {
         return unauth;
     }
 
@@ -201,7 +201,7 @@ async fn mcp_post_handler(
 }
 
 async fn mcp_get_handler(State(state): State<Arc<McpServerState>>, headers: HeaderMap) -> Response {
-    if let Err(unauth) = authenticate_request(&state, &headers) {
+    if let Some(unauth) = authenticate_request(&state, &headers) {
         return unauth;
     }
     let req_session = headers.get("mcp-session-id").and_then(|v| v.to_str().ok());
@@ -233,7 +233,7 @@ async fn mcp_delete_handler(
     State(state): State<Arc<McpServerState>>,
     headers: HeaderMap,
 ) -> Response {
-    if let Err(unauth) = authenticate_request(&state, &headers) {
+    if let Some(unauth) = authenticate_request(&state, &headers) {
         return unauth;
     }
     if let Some(id) = headers.get("mcp-session-id").and_then(|v| v.to_str().ok()) {
