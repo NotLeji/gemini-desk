@@ -433,8 +433,7 @@ impl McpAggregator {
                 .lines()
                 .filter_map(|line| line.strip_prefix("data:"))
                 .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .next_back()
+                .rfind(|s| !s.is_empty())
                 .ok_or_else(|| AppError::Mcp(format!("empty SSE response ({status})")))?;
             serde_json::from_str(data_payload)
                 .map_err(|err| AppError::Mcp(format!("HTTP MCP SSE JSON error: {err}")))?
