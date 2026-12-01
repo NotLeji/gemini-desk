@@ -110,6 +110,18 @@ impl ToolEventSink for TauriToolEventSink {
             }),
         );
     }
+
+    fn on_task_status(&self, task_id: &str, command: &str, status: &str) {
+        let _ = self.app.emit_to(
+            "main",
+            "hud:task_status",
+            json!({
+                "task_id": task_id,
+                "command": command,
+                "status": status
+            }),
+        );
+    }
 }
 
 #[derive(Serialize)]
@@ -470,16 +482,29 @@ async fn mcp_save_config(state: State<'_, AppState>, raw_json: String) -> Result
 }
 
 #[tauri::command]
-fn kill_task(state: State<'_, AppState>, task_id: String) -> Result<Value, AppError> {
+fn kill_task(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    task_id: String,
+) -> Result<Value, AppError> {
     let res = state.pty.kill_task(&task_id)?;
+    let _ = app.emit_to(
+        "main",
+        "hud:task_status",
+        json!({
+            "task_id": task_id,
+            "command": "",
+            "status": "killed"
+        }),
+    );
     Ok(serde_json::to_value(res)?)
 }
 
 fn bootstrap_state() -> Result<AppState, AppError> {
     let paths = AppPaths::resolve()?;
-    let config = Arc::new(RwLock::new(AppConfig::load_or_create(
-        &paths.settings_path(),
-    )?));
+    let mut loaded_cfg = AppConfig::load_or_create(&paths.settings_path())?;
+    loaded_cfg.public_url = None;
+    let config = Arc::new(RwLock::new(loaded_cfg));
     let auth = AuthConfig::load_or_create(&paths.auth_path())?;
     let accounts = AccountsStore::load_or_create(&paths.accounts_path(), &paths.profiles_root())?;
     let active_id = accounts.active_id.clone();

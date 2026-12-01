@@ -178,6 +178,9 @@ impl McpAggregator {
             *guard = parsed;
         }
         self.shutdown_all().await;
+        if let Ok(mut guard) = self.statuses.write() {
+            guard.clear();
+        }
         Ok(())
     }
 
@@ -337,6 +340,9 @@ impl McpAggregator {
                 }),
             )
             .await?;
+        let _ = self
+            .http_notify(&mut conn, "notifications/initialized", json!({}))
+            .await;
         let tools_res = self.http_rpc(&mut conn, "tools/list", json!({})).await?;
         let tools = tools_res
             .get("tools")
@@ -353,6 +359,31 @@ impl McpAggregator {
         Ok(json!({ "server": name, "tools": tools }))
     }
 
+    async fn http_notify(
+        &self,
+        conn: &mut HttpConnection,
+        method: &str,
+        params: Value,
+    ) -> Result<(), AppError> {
+        let mut req = self
+            .http
+            .post(&conn.url)
+            .header("Accept", "application/json, text/event-stream")
+            .json(&json!({
+                "jsonrpc": "2.0",
+                "method": method,
+                "params": params
+            }));
+        for (k, v) in &conn.headers {
+            req = req.header(k, v);
+        }
+        if let Some(ref sid) = conn.session_id {
+            req = req.header("mcp-session-id", sid);
+        }
+        let _ = req.send().await;
+        Ok(())
+    }
+
     async fn http_rpc(
         &self,
         conn: &mut HttpConnection,
@@ -360,12 +391,16 @@ impl McpAggregator {
         params: Value,
     ) -> Result<Value, AppError> {
         let id = conn.next_id.fetch_add(1, Ordering::Relaxed);
-        let mut req = self.http.post(&conn.url).json(&json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "method": method,
-            "params": params
-        }));
+        let mut req = self
+            .http
+            .post(&conn.url)
+            .header("Accept", "application/json, text/event-stream")
+            .json(&json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "method": method,
+                "params": params
+            }));
         for (k, v) in &conn.headers {
             req = req.header(k, v);
         }
@@ -384,10 +419,29 @@ impl McpAggregator {
             conn.session_id = Some(sid.to_string());
         }
         let status = resp.status();
-        let body: Value = resp
-            .json()
+        let is_sse = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|ct| ct.contains("text/event-stream"));
+        let raw_body = resp
+            .text()
             .await
-            .map_err(|err| AppError::Mcp(format!("HTTP MCP JSON error ({status}): {err}")))?;
+            .map_err(|err| AppError::Mcp(format!("HTTP MCP read error ({status}): {err}")))?;
+        let body: Value = if is_sse {
+            let data_payload = raw_body
+                .lines()
+                .filter_map(|line| line.strip_prefix("data:"))
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .last()
+                .ok_or_else(|| AppError::Mcp(format!("empty SSE response ({status})")))?;
+            serde_json::from_str(data_payload)
+                .map_err(|err| AppError::Mcp(format!("HTTP MCP SSE JSON error: {err}")))?
+        } else {
+            serde_json::from_str(&raw_body)
+                .map_err(|err| AppError::Mcp(format!("HTTP MCP JSON error ({status}): {err}")))?
+        };
         if let Some(err) = body.get("error") {
             return Err(AppError::Mcp(format!("HTTP MCP error: {err}")));
         }
@@ -575,6 +629,26 @@ for line in sys.stdin:
             .expect("call_tool");
         assert_eq!(called["content"][0]["text"], "pong");
         agg.shutdown_all().await;
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn test_save_config_clears_stale_statuses() {
+        let dir = std::env::temp_dir().join(format!("gd-agg-clear-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).expect("mkdir");
+        let cfg_path = dir.join("mcp.json");
+        let agg = McpAggregator::load(cfg_path).expect("load");
+        agg.set_status(
+            "old_srv",
+            "connected",
+            vec![json!({"name": "old_tool"})],
+            None,
+        );
+        agg.save_config(r#"{"mcpServers":{}}"#).await.expect("save");
+        let listed = agg.list_servers().await.expect("list");
+        assert_eq!(listed, json!([]));
+        let statuses = agg.statuses.read().expect("statuses");
+        assert!(statuses.is_empty());
         let _ = fs::remove_dir_all(&dir);
     }
 }

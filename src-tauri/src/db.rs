@@ -109,6 +109,11 @@ impl StateDb {
             );
             CREATE INDEX IF NOT EXISTS idx_oauth_tokens_refresh
                 ON oauth_tokens(refresh_hash);
+            CREATE TABLE IF NOT EXISTS oauth_access_tokens (
+                token_hash TEXT PRIMARY KEY,
+                client_id TEXT NOT NULL,
+                expires_at INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS tool_audit_log (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 session_id TEXT NOT NULL,
@@ -268,6 +273,11 @@ impl StateDb {
              VALUES (?1, ?2, ?3, NULL, NULL, ?4, ?5)",
             params![token_hash, client_id, refresh_hash, expires_at, now],
         )?;
+        conn.execute(
+            "INSERT OR REPLACE INTO oauth_access_tokens (token_hash, client_id, expires_at)
+             VALUES (?1, ?2, ?3)",
+            params![token_hash, client_id, expires_at],
+        )?;
         Ok(())
     }
 
@@ -276,6 +286,19 @@ impl StateDb {
         token_hash: &str,
     ) -> Result<Option<OAuthTokenRecord>, AppError> {
         let conn = self.lock()?;
+        {
+            let mut stmt = conn.prepare(
+                "SELECT client_id, expires_at
+                 FROM oauth_access_tokens WHERE token_hash = ?1",
+            )?;
+            let mut rows = stmt.query(params![token_hash])?;
+            if let Some(row) = rows.next()? {
+                return Ok(Some(OAuthTokenRecord {
+                    client_id: row.get(0)?,
+                    expires_at: row.get(1)?,
+                }));
+            }
+        }
         let mut stmt = conn.prepare(
             "SELECT client_id, expires_at
              FROM oauth_tokens WHERE token_hash = ?1",
@@ -320,6 +343,17 @@ impl StateDb {
                 client_id
             ],
         )?;
+        if updated > 0 {
+            conn.execute(
+                "DELETE FROM oauth_access_tokens WHERE expires_at < ?1",
+                params![now],
+            )?;
+            conn.execute(
+                "INSERT OR REPLACE INTO oauth_access_tokens (token_hash, client_id, expires_at)
+                 VALUES (?1, ?2, ?3)",
+                params![new_token_hash, client_id, new_expires_at],
+            )?;
+        }
         Ok(updated > 0)
     }
 }

@@ -45,8 +45,10 @@
 
   let lastResponseText = "";
   let wasStreaming = false;
+  let idleCompleteTimer = null;
   let lastConversationsSig = "";
   let lastPermissionSig = "";
+  let lastAttentionSig = "";
 
   function scanDom() {
     const responses = queryAll(SELECTORS.modelResponse);
@@ -57,8 +59,25 @@
     if (text && text !== lastResponseText) {
       lastResponseText = text;
       emit("turn_delta", { text, streaming });
+      if (idleCompleteTimer) {
+        clearTimeout(idleCompleteTimer);
+        idleCompleteTimer = null;
+      }
+      if (!streaming && !wasStreaming) {
+        const snapshot = lastResponseText;
+        idleCompleteTimer = setTimeout(() => {
+          idleCompleteTimer = null;
+          if (!queryFirst(SELECTORS.streamingIndicator) && lastResponseText === snapshot) {
+            emit("turn_complete", { text: lastResponseText });
+          }
+        }, 200);
+      }
     }
     if (wasStreaming && !streaming) {
+      if (idleCompleteTimer) {
+        clearTimeout(idleCompleteTimer);
+        idleCompleteTimer = null;
+      }
       emit("turn_complete", { text: lastResponseText });
     }
     wasStreaming = streaming;
@@ -106,20 +125,40 @@
       }
     }
 
-    const bodyText = (document.body?.innerText || "").slice(0, 2000).toLowerCase();
+    const latestTextLower = (latest?.innerText || latest?.textContent || "").toLowerCase();
+    const rawBodyLower = (document.body?.innerText || "").slice(0, 2000).toLowerCase();
+    const nonResponseLower = latestTextLower
+      ? rawBodyLower.replace(latestTextLower.slice(0, 600), "")
+      : rawBodyLower;
+
+    let nextAttention = null;
     if (
       document.querySelector('iframe[src*="recaptcha"], .g-recaptcha') ||
-      bodyText.includes("verify you are human")
+      nonResponseLower.includes("verify you are human")
     ) {
-      emit("needs_attention", {
+      nextAttention = {
         reason: "captcha_challenge",
         detail: "CAPTCHA verification detected in Gemini Web.",
-      });
-    } else if (bodyText.includes("too many requests") || bodyText.includes("rate limit")) {
-      emit("needs_attention", {
+      };
+    } else if (
+      nonResponseLower.includes("too many requests") ||
+      nonResponseLower.includes("you've reached your") ||
+      nonResponseLower.includes("rate limit exceeded")
+    ) {
+      nextAttention = {
         reason: "rate_limited",
         detail: "Rate limit notice detected in Gemini Web.",
-      });
+      };
+    }
+
+    const attSig = nextAttention ? nextAttention.reason : "cleared";
+    if (attSig !== lastAttentionSig) {
+      lastAttentionSig = attSig;
+      if (nextAttention) {
+        emit("needs_attention", nextAttention);
+      } else {
+        emit("needs_attention", { reason: "cleared", detail: "" });
+      }
     }
   }
 
@@ -165,6 +204,9 @@
       return true;
     },
     newChat() {
+      lastResponseText = "";
+      wasStreaming = false;
+      lastPermissionSig = "";
       const btn = queryFirst(SELECTORS.newChatButton);
       if (btn) {
         btn.click();
@@ -174,6 +216,9 @@
       return true;
     },
     selectConversation(idOrUrl) {
+      lastResponseText = "";
+      wasStreaming = false;
+      lastPermissionSig = "";
       const items = queryAll(SELECTORS.conversationItems);
       for (const el of items) {
         const href = el.getAttribute("href") || "";

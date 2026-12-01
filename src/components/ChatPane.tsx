@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
-import { AlertTriangle, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, Square } from "lucide-react";
+import { AlertTriangle, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, Square, X } from "lucide-react";
 import type { HudToolDiffPayload } from "../lib/ipc";
 import { useAppStore } from "../stores/appStore";
 import { PermissionCard } from "./PermissionCard";
@@ -75,6 +75,7 @@ export function ChatPane() {
   const toggleGeminiWebview = useAppStore((s) => s.toggleGeminiWebview);
   const setHudOpen = useAppStore((s) => s.setHudOpen);
   const clearError = useAppStore((s) => s.clearError);
+  const dismissAttention = useAppStore((s) => s.dismissAttention);
 
   const [draft, setDraft] = useState("");
 
@@ -83,7 +84,7 @@ export function ChatPane() {
   const activeThread = conversations.find((c) => c.id === activeConversationId);
   const wsFolder =
     config.active_workspace?.replace(/\/+$/, "").split("/").filter(Boolean).pop() ?? "workspace";
-  const isEmpty = turns.length === 0 && !isStreaming;
+  const isEmpty = turns.length === 0 && !isStreaming && !streamingText;
   const hasRunningTool = timeline.some((t) => t.status === "running");
 
   const handleSubmit = () => {
@@ -199,17 +200,27 @@ export function ChatPane() {
 
       {attention && (
         <div className="mx-5 mt-3 px-3.5 py-2.5 rounded-[8px] bg-[var(--amber-tint)] border border-[#78350F] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-[12px] text-[var(--amber-warn)]">
+          <div className="flex items-center gap-2 text-[12px] text-[var(--amber-warn)] min-w-0">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{attention.detail}</span>
+            <span className="truncate">{attention.detail}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => void toggleGeminiWebview(true)}
-            className="relay-transition h-6 px-2.5 rounded-[6px] bg-[var(--cta-bg)] text-[var(--cta-ink)] text-[11.5px] font-semibold shrink-0"
-          >
-            Show Gemini Web
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void toggleGeminiWebview(true)}
+              className="relay-transition h-6 px-2.5 rounded-[6px] bg-[var(--cta-bg)] text-[var(--cta-ink)] text-[11.5px] font-semibold"
+            >
+              Show Gemini Web
+            </button>
+            <button
+              type="button"
+              aria-label="Dismiss attention notice"
+              onClick={dismissAttention}
+              className="p-1 text-[var(--amber-warn)] hover:opacity-80"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -279,7 +290,7 @@ export function ChatPane() {
                 </div>
               ))}
 
-              {isStreaming && (
+              {(isStreaming || Boolean(streamingText)) && (
                 <div className="space-y-3">
                   {activeTurnDiffs.map((d, idx) => (
                     <InlineDiffBlock key={`live-d-${idx}`} diff={d} />

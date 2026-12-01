@@ -35,7 +35,12 @@ impl BridgeManager {
         active_account_id: String,
     ) -> Result<Self, AppError> {
         let selectors_json = if selectors_path.exists() {
-            fs::read_to_string(selectors_path)?
+            let raw = fs::read_to_string(selectors_path)?;
+            if serde_json::from_str::<serde_json::Value>(&raw).is_ok() {
+                raw
+            } else {
+                DEFAULT_SELECTORS_JSON.to_string()
+            }
         } else {
             if let Some(parent) = selectors_path
                 .parent()
@@ -106,6 +111,18 @@ impl BridgeManager {
             .build()
             .map_err(|err| AppError::Bridge(format!("failed to create Gemini WebView: {err}")))?;
 
+        let win_for_close = win.clone();
+        let vis_for_close = self.visible.clone();
+        win.on_window_event(move |event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = win_for_close.hide();
+                if let Ok(mut v) = vis_for_close.lock() {
+                    *v = false;
+                }
+            }
+        });
+
         if visible {
             let _ = win.show();
             let _ = win.set_focus();
@@ -172,7 +189,7 @@ impl BridgeManager {
         if old_id != next_profile.id {
             let old_label = format!("gemini-{old_id}");
             if let Some(old_win) = app.get_webview_window(&old_label) {
-                let _ = old_win.close();
+                let _ = old_win.destroy();
             }
         }
         if let Ok(mut id) = self.active_account_id.lock() {
@@ -205,6 +222,16 @@ fn emit_attention_if_needed(app: &AppHandle, url: &str) {
                 "reason": reason,
                 "url": url,
                 "detail": "Gemini Web requires attention in the visible browser window."
+            }),
+        );
+    } else if url.starts_with("https://gemini.google.com/") {
+        let _ = app.emit_to(
+            "main",
+            "bridge:needs_attention",
+            json!({
+                "reason": "cleared",
+                "url": url,
+                "detail": ""
             }),
         );
     }

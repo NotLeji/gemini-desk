@@ -146,6 +146,12 @@ export interface HudToolFinishedPayload {
   duration_ms: number;
 }
 
+export interface HudTaskStatusPayload {
+  task_id: string;
+  command: string;
+  status: "running" | "finished" | "killed" | string;
+}
+
 export type PermissionAction = "allow" | "always_allow" | "deny";
 
 export interface AppEventHandlers {
@@ -158,6 +164,7 @@ export interface AppEventHandlers {
   onToolStdout: (payload: HudToolStdoutPayload) => void;
   onToolDiff: (payload: HudToolDiffPayload) => void;
   onToolFinished: (payload: HudToolFinishedPayload) => void;
+  onTaskStatus: (payload: HudTaskStatusPayload) => void;
   onTunnelStatus: (payload: TunnelStatus) => void;
 }
 
@@ -234,6 +241,7 @@ export async function subscribeAppEvents(
     listen<HudToolFinishedPayload>("hud:tool_finished", (e) =>
       handlers.onToolFinished(e.payload),
     ),
+    listen<HudTaskStatusPayload>("hud:task_status", (e) => handlers.onTaskStatus(e.payload)),
     listen<TunnelStatus>("tunnel:status", (e) => handlers.onTunnelStatus(e.payload)),
   ]);
 

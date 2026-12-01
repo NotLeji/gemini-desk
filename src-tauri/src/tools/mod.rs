@@ -28,6 +28,7 @@ pub trait ToolEventSink: Send + Sync {
     fn on_tool_stdout(&self, task_id: &str, chunk: &str);
     fn on_tool_diff(&self, path: &str, unified_diff: &str);
     fn on_tool_finished(&self, session_id: &str, action: &str, ok: bool, duration_ms: i64);
+    fn on_task_status(&self, task_id: &str, command: &str, status: &str);
 }
 
 #[cfg(test)]
@@ -40,6 +41,7 @@ impl ToolEventSink for NoopToolEventSink {
     fn on_tool_stdout(&self, _task_id: &str, _chunk: &str) {}
     fn on_tool_diff(&self, _path: &str, _unified_diff: &str) {}
     fn on_tool_finished(&self, _session_id: &str, _action: &str, _ok: bool, _duration_ms: i64) {}
+    fn on_task_status(&self, _task_id: &str, _command: &str, _status: &str) {}
 }
 
 #[async_trait]

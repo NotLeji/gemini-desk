@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { TunnelMode } from "../lib/ipc";
 import { useAppStore } from "../stores/appStore";
 
@@ -6,6 +6,7 @@ type ModeChoice = "tailscale_funnel" | "cloudflare_named" | "cloudflare_quick";
 
 export function TunnelWizard() {
   const activeOverlay = useAppStore((s) => s.activeOverlay);
+  const config = useAppStore((s) => s.config);
   const tunnelStatus = useAppStore((s) => s.tunnelStatus);
   const tunnelAvailability = useAppStore((s) => s.tunnelAvailability);
   const ownerPassword = useAppStore((s) => s.ownerPassword);
@@ -14,15 +15,32 @@ export function TunnelWizard() {
   const stopTunnel = useAppStore((s) => s.stopTunnel);
   const openGeminiConnectors = useAppStore((s) => s.openGeminiConnectors);
 
+  const resolvedMode =
+    tunnelStatus.mode.type !== "disabled" ? tunnelStatus.mode : config.tunnel_mode;
   const initialMode: ModeChoice =
-    tunnelStatus.mode.type === "disabled" ? "tailscale_funnel" : tunnelStatus.mode.type;
+    resolvedMode.type === "disabled" ? "tailscale_funnel" : resolvedMode.type;
 
   const [selectedMode, setSelectedMode] = useState<ModeChoice>(initialMode);
-  const [cfToken, setCfToken] = useState("");
-  const [cfHostname, setCfHostname] = useState("");
+  const [cfToken, setCfToken] = useState(
+    resolvedMode.type === "cloudflare_named" ? resolvedMode.token : "",
+  );
+  const [cfHostname, setCfHostname] = useState(
+    resolvedMode.type === "cloudflare_named" ? resolvedMode.hostname : "",
+  );
   const [revealPw, setRevealPw] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const mode = tunnelStatus.mode.type !== "disabled" ? tunnelStatus.mode : config.tunnel_mode;
+    if (mode.type !== "disabled") {
+      setSelectedMode(mode.type);
+    }
+    if (mode.type === "cloudflare_named") {
+      setCfToken(mode.token);
+      setCfHostname(mode.hostname);
+    }
+  }, [activeOverlay, config.tunnel_mode, tunnelStatus.mode]);
 
   if (activeOverlay !== "tunnel") return null;
 

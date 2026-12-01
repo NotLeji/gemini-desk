@@ -69,8 +69,23 @@ impl AppConfig {
             fs::create_dir_all(parent)?;
         }
         let data = serde_json::to_string_pretty(self)?;
-        fs::write(path, data)?;
-        Ok(())
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            let mut file = OpenOptions::new()
+                .create(true)
+                .truncate(true)
+                .write(true)
+                .mode(0o600)
+                .open(path)?;
+            file.write_all(data.as_bytes())?;
+            return Ok(());
+        }
+        #[cfg(not(unix))]
+        {
+            fs::write(path, data)?;
+            Ok(())
+        }
     }
 }
 

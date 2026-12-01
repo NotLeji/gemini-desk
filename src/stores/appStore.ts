@@ -75,6 +75,7 @@ interface AppStoreState {
 
   init: () => Promise<() => void>;
   clearError: () => void;
+  dismissAttention: () => void;
   setError: (msg: string) => void;
   setHudOpen: (open: boolean) => void;
   setHudTab: (tab: HudTab) => void;
@@ -155,6 +156,7 @@ export const useAppStore = create<AppStoreState>((set) => ({
   settingsCategory: "workspace",
 
   clearError: () => set({ errorBanner: null }),
+  dismissAttention: () => set({ attention: null }),
   setError: (msg) => set({ errorBanner: msg }),
   setHudOpen: (hudOpen) => set({ hudOpen }),
   setHudTab: (hudTab) => set({ hudTab, hudOpen: true }),
@@ -175,6 +177,10 @@ export const useAppStore = create<AppStoreState>((set) => ({
           if (!finalText && s.activeTurnDiffs.length === 0) {
             return { isStreaming: false, streamingText: "" };
           }
+          const last = s.turns[s.turns.length - 1];
+          if (last && last.role === "assistant" && last.text === finalText && s.activeTurnDiffs.length === 0) {
+            return { isStreaming: false, streamingText: "" };
+          }
           return {
             turns: [
               ...s.turns,
@@ -191,7 +197,8 @@ export const useAppStore = create<AppStoreState>((set) => ({
           };
         }),
       onPermissionPrompt: (permissionPrompt) => set({ permissionPrompt }),
-      onNeedsAttention: (attention) => set({ attention }),
+      onNeedsAttention: (attention) =>
+        set({ attention: attention.reason === "cleared" ? null : attention }),
       onConversations: ({ items }) => set({ conversations: items }),
       onToolStarted: ({ session_id, action, summary }) =>
         set((s) => ({
@@ -249,15 +256,29 @@ export const useAppStore = create<AppStoreState>((set) => ({
               durationMs: duration_ms,
             };
           }
-          const nextPty = { ...s.ptyStreams };
-          if (action === "run_command") {
-            for (const key of Object.keys(nextPty)) {
-              if (nextPty[key].status === "running") {
-                nextPty[key] = { ...nextPty[key], status: "finished" };
-              }
-            }
-          }
-          return { timeline: nextTimeline, ptyStreams: nextPty };
+          return { timeline: nextTimeline };
+        }),
+      onTaskStatus: ({ task_id, command, status }) =>
+        set((s) => {
+          const prev = s.ptyStreams[task_id] ?? {
+            taskId: task_id,
+            output: command ? `$ ${command}\n` : "",
+            status: "running" as const,
+          };
+          const normalized =
+            status === "killed"
+              ? ("killed" as const)
+              : status === "finished"
+                ? ("finished" as const)
+                : ("running" as const);
+          return {
+            ptyStreams: {
+              ...s.ptyStreams,
+              [task_id]: { ...prev, status: normalized },
+            },
+            selectedTaskId:
+              normalized === "running" ? task_id : s.selectedTaskId ?? task_id,
+          };
         }),
       onTunnelStatus: (tunnelStatus) => set({ tunnelStatus }),
     });
@@ -477,12 +498,17 @@ export const useAppStore = create<AppStoreState>((set) => ({
   },
 
   connectMcpServer: async (name) => {
+    let connectErr: string | null = null;
     try {
       await ipc.mcpConnectServer(name);
-      const mcpServers = await ipc.mcpListServers();
-      set({ mcpServers, errorBanner: null });
     } catch (err) {
-      set({ errorBanner: formatIpcError(err) });
+      connectErr = formatIpcError(err);
+    }
+    try {
+      const mcpServers = await ipc.mcpListServers();
+      set({ mcpServers, errorBanner: connectErr });
+    } catch (listErr) {
+      set({ errorBanner: connectErr ?? formatIpcError(listErr) });
     }
   },
 

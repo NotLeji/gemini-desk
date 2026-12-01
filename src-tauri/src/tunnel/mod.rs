@@ -128,14 +128,32 @@ impl TunnelManager {
             ));
         }
 
-        let child = Command::new("cloudflared")
+        let mut child = Command::new("cloudflared")
             .args(["tunnel", "--no-autoupdate", "run", "--token", &trimmed_tok])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .kill_on_drop(true)
             .spawn()
             .map_err(|err| AppError::Tunnel(format!("failed to start cloudflared: {err}")))?;
+
+        let stderr = child.stderr.take();
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        if let Some(exit) = child.try_wait()? {
+            let mut err_detail = String::new();
+            if let Some(mut s) = stderr {
+                use tokio::io::AsyncReadExt;
+                let _ = s.read_to_string(&mut err_detail).await;
+            }
+            return Err(AppError::Tunnel(format!(
+                "cloudflared exited ({exit}): {}",
+                err_detail.trim()
+            )));
+        }
+        if let Some(s) = stderr {
+            let mut lines = BufReader::new(s).lines();
+            tokio::spawn(async move { while let Ok(Some(_)) = lines.next_line().await {} });
+        }
 
         let status = TunnelStatus {
             active: true,

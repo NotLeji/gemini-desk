@@ -131,9 +131,13 @@ impl PtyTaskManager {
                 .map_err(|err| AppError::Internal(format!("tasks mutex poisoned: {err}")))?;
             map.insert(task_id.clone(), handle.clone());
         }
+        if let Some(ref s) = sink {
+            s.on_task_status(&task_id, command, "running");
+        }
 
         let reader_handle = handle.clone();
         let reader_task_id = task_id.clone();
+        let reader_command = command.to_string();
         std::thread::spawn(move || {
             let mut buf = [0u8; 4096];
             loop {
@@ -155,8 +159,10 @@ impl PtyTaskManager {
                 .wait()
                 .ok()
                 .map(|status| i32::try_from(status.exit_code()).unwrap_or(-1));
+            let mut was_killed = false;
             if let Ok(mut st) = reader_handle.state.lock() {
                 st.finished = true;
+                was_killed = st.killed;
                 if st.killed {
                     st.exit_code = exit_code.or(Some(-9));
                 } else {
@@ -164,6 +170,13 @@ impl PtyTaskManager {
                 }
                 st.writer.take();
                 st._master.take();
+            }
+            if let Some(ref s) = sink {
+                s.on_task_status(
+                    &reader_task_id,
+                    &reader_command,
+                    if was_killed { "killed" } else { "finished" },
+                );
             }
             reader_handle.notify.notify_waiters();
         });

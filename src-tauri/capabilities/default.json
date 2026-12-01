@@ -4,6 +4,29 @@
   "description": "Capability for the main gemini-desk window",
   "windows": ["main"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "allow-get-app-state",
+    "allow-set-workspace",
+    "allow-set-unrestricted-access",
+    "allow-set-auto-approve-connector",
+    "allow-send-prompt",
+    "allow-new-chat",
+    "allow-select-conversation",
+    "allow-select-model",
+    "allow-stop-generation",
+    "allow-respond-permission",
+    "allow-toggle-gemini-webview",
+    "allow-open-gemini-connectors",
+    "allow-list-accounts",
+    "allow-add-account",
+    "allow-switch-account",
+    "allow-tunnel-start",
+    "allow-tunnel-stop",
+    "allow-mcp-list-servers",
+    "allow-mcp-connect-server",
+    "allow-mcp-toggle-server",
+    "allow-mcp-list-tools",
+    "allow-mcp-save-config",
+    "allow-kill-task"
   ]
 }

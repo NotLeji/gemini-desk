@@ -167,13 +167,9 @@ impl OAuthService {
         redirect_uris: Vec<String>,
         auth_method: &str,
     ) -> Result<DcrResponse, AppError> {
-        if redirect_uris.is_empty()
-            || redirect_uris
-                .iter()
-                .any(|u| !(u.starts_with("https://") || u.starts_with("http://")))
-        {
+        if redirect_uris.is_empty() || redirect_uris.iter().any(|u| !is_valid_redirect_uri(u)) {
             return Err(AppError::InvalidInput(
-                "redirect_uris must be non-empty http/https URLs".into(),
+                "redirect_uris must be non-empty valid http/https URLs".into(),
             ));
         }
 
@@ -454,6 +450,11 @@ async fn authorize_post_handler(
         target.push_str("&state=");
         target.push_str(&url_encode(&state));
     }
+    if HeaderValue::from_str(&target).is_err() || !is_valid_redirect_uri(&target) {
+        return Err(AppError::InvalidInput(
+            "redirect target is not a valid HTTP Location header".into(),
+        ));
+    }
     Ok(with_security_headers(Redirect::to(&target).into_response()))
 }
 
@@ -565,6 +566,15 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
     let ha = Sha256::digest(a.as_bytes());
     let hb = Sha256::digest(b.as_bytes());
     bool::from(ha.as_slice().ct_eq(hb.as_slice()))
+}
+
+fn is_valid_redirect_uri(raw: &str) -> bool {
+    let Ok(parsed) = reqwest::Url::parse(raw) else {
+        return false;
+    };
+    matches!(parsed.scheme(), "http" | "https")
+        && parsed.host_str().is_some()
+        && HeaderValue::from_str(raw).is_ok()
 }
 
 fn random_token() -> String {
@@ -697,5 +707,52 @@ mod tests {
         let cfg = Arc::new(RwLock::new(AppConfig::default()));
         let oauth = OAuthService::new(db, "owner-secret".into(), cfg);
         assert!(oauth.verify_bearer(Some("Bearer expired-tok")).is_err());
+    }
+
+    #[test]
+    fn test_refresh_rotation_keeps_prior_access_tokens_valid_across_chained_rotations() {
+        let db = StateDb::open_in_memory().expect("db");
+        let cfg = Arc::new(RwLock::new(AppConfig::with_public_url(
+            "https://example.ts.net",
+        )));
+        let oauth = OAuthService::new(db, "owner-secret".into(), cfg);
+        let client_id = oauth
+            .register_client("Gemini", vec!["https://gemini.google.com/callback".into()])
+            .expect("dcr");
+        let pair1 = oauth.issue_tokens_for_test(&client_id).expect("pair1");
+        let pair2 = oauth
+            .exchange_refresh_token(&client_id, &pair1.refresh_token, 1_000)
+            .expect("rotate 1");
+        let pair3 = oauth
+            .exchange_refresh_token(&client_id, &pair2.refresh_token, 1_005)
+            .expect("rotate 2");
+        let grace_hit = oauth
+            .exchange_refresh_token(&client_id, &pair1.refresh_token, 1_010)
+            .expect("grace replay of r1 after r2");
+        assert!(oauth
+            .verify_bearer(Some(&format!("Bearer {}", pair1.access_token)))
+            .is_ok());
+        assert!(oauth
+            .verify_bearer(Some(&format!("Bearer {}", grace_hit.access_token)))
+            .is_ok());
+        assert!(oauth
+            .verify_bearer(Some(&format!("Bearer {}", pair3.access_token)))
+            .is_ok());
+    }
+
+    #[test]
+    fn test_register_client_rejects_malformed_redirect_uri() {
+        let db = StateDb::open_in_memory().expect("db");
+        let cfg = Arc::new(RwLock::new(AppConfig::default()));
+        let oauth = OAuthService::new(db, "owner-secret".into(), cfg);
+        assert!(oauth
+            .register_client(
+                "Bad",
+                vec!["https://gemini.google.com/cb\r\nInjected: 1".into()]
+            )
+            .is_err());
+        assert!(oauth
+            .register_client("BadSpace", vec!["https://example.com/has space".into()])
+            .is_err());
     }
 }
