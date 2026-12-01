@@ -30,9 +30,11 @@ pub trait ToolEventSink: Send + Sync {
     fn on_tool_finished(&self, session_id: &str, action: &str, ok: bool, duration_ms: i64);
 }
 
+#[cfg(test)]
 #[derive(Default)]
 pub struct NoopToolEventSink;
 
+#[cfg(test)]
 impl ToolEventSink for NoopToolEventSink {
     fn on_tool_started(&self, _session_id: &str, _action: &str, _summary: &str) {}
     fn on_tool_stdout(&self, _task_id: &str, _chunk: &str) {}
@@ -52,9 +54,11 @@ pub trait McpAggregatorClient: Send + Sync {
     ) -> Result<Value, AppError>;
 }
 
+#[cfg(test)]
 #[derive(Default)]
 pub struct NoopMcpAggregator;
 
+#[cfg(test)]
 #[async_trait]
 impl McpAggregatorClient for NoopMcpAggregator {
     async fn list_servers(&self) -> Result<Value, AppError> {
@@ -98,8 +102,6 @@ struct ToolInput {
     server: Option<String>,
     tool: Option<String>,
     arguments_json: Option<String>,
-    batch_json: Option<String>,
-    continue_on_error: Option<bool>,
 }
 
 #[derive(Clone)]

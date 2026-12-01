@@ -46,6 +46,7 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
+    #[cfg(test)]
     pub fn with_public_url(url: impl Into<String>) -> Self {
         Self {
             public_url: Some(url.into()),

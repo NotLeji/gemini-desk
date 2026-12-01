@@ -26,7 +26,6 @@ pub struct AuditLogRow {
 
 #[derive(Debug, Clone)]
 pub struct OAuthClientRecord {
-    pub client_id: String,
     pub client_name: String,
     pub redirect_uris: Vec<String>,
     pub client_secret_hash: Option<String>,
@@ -44,9 +43,7 @@ pub struct OAuthCodeRecord {
 
 #[derive(Debug, Clone)]
 pub struct OAuthTokenRecord {
-    pub token_hash: String,
     pub client_id: String,
-    pub refresh_hash: String,
     pub expires_at: i64,
 }
 
@@ -65,6 +62,7 @@ impl StateDb {
         Ok(db)
     }
 
+    #[cfg(test)]
     pub fn open_in_memory() -> Result<Self, AppError> {
         let conn = Connection::open_in_memory()?;
         conn.busy_timeout(Duration::from_millis(5000))?;
@@ -188,20 +186,19 @@ impl StateDb {
     pub fn get_oauth_client(&self, client_id: &str) -> Result<Option<OAuthClientRecord>, AppError> {
         let conn = self.lock()?;
         let mut stmt = conn.prepare(
-            "SELECT client_id, client_name, redirect_uris_json, client_secret_hash
+            "SELECT client_name, redirect_uris_json, client_secret_hash
              FROM oauth_clients WHERE client_id = ?1",
         )?;
         let mut rows = stmt.query(params![client_id])?;
         let Some(row) = rows.next()? else {
             return Ok(None);
         };
-        let uris_raw: String = row.get(2)?;
+        let uris_raw: String = row.get(1)?;
         let redirect_uris: Vec<String> = serde_json::from_str(&uris_raw)?;
         Ok(Some(OAuthClientRecord {
-            client_id: row.get(0)?,
-            client_name: row.get(1)?,
+            client_name: row.get(0)?,
             redirect_uris,
-            client_secret_hash: row.get(3)?,
+            client_secret_hash: row.get(2)?,
         }))
     }
 
@@ -280,7 +277,7 @@ impl StateDb {
     ) -> Result<Option<OAuthTokenRecord>, AppError> {
         let conn = self.lock()?;
         let mut stmt = conn.prepare(
-            "SELECT token_hash, client_id, refresh_hash, expires_at
+            "SELECT client_id, expires_at
              FROM oauth_tokens WHERE token_hash = ?1",
         )?;
         let mut rows = stmt.query(params![token_hash])?;
@@ -288,10 +285,8 @@ impl StateDb {
             return Ok(None);
         };
         Ok(Some(OAuthTokenRecord {
-            token_hash: row.get(0)?,
-            client_id: row.get(1)?,
-            refresh_hash: row.get(2)?,
-            expires_at: row.get(3)?,
+            client_id: row.get(0)?,
+            expires_at: row.get(1)?,
         }))
     }
 

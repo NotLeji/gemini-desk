@@ -15,6 +15,7 @@ impl SessionHandle {
         }
     }
 
+    #[cfg(test)]
     pub fn push_notice(&self, notice: impl Into<String>) {
         if let Ok(mut queue) = self.notices.lock() {
             queue.push(notice.into());
@@ -56,6 +57,7 @@ impl SessionManager {
         SessionHandle::new(id)
     }
 
+    #[cfg(test)]
     pub fn exists(&self, id: &str) -> bool {
         self.sessions
             .lock()

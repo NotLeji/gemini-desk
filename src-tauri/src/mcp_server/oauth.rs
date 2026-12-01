@@ -151,6 +151,7 @@ impl OAuthService {
         format!("{proto}://{host}")
     }
 
+    #[cfg(test)]
     pub fn register_client(
         &self,
         client_name: &str,

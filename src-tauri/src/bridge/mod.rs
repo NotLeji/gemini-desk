@@ -54,15 +54,6 @@ impl BridgeManager {
         })
     }
 
-    pub fn current_label(&self) -> String {
-        let id = self
-            .active_account_id
-            .lock()
-            .map(|g| g.clone())
-            .unwrap_or_else(|_| "default".to_string());
-        format!("gemini-{id}")
-    }
-
     pub fn is_visible(&self) -> bool {
         self.visible.lock().map(|g| *g).unwrap_or(false)
     }

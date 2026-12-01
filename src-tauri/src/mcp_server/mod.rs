@@ -2,7 +2,7 @@ pub mod oauth;
 pub mod schema;
 pub mod session;
 
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use axum::extract::State;
@@ -13,7 +13,6 @@ use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::config::AppConfig;
 use crate::error::AppError;
 use crate::mcp_server::oauth::OAuthService;
 use crate::mcp_server::schema::gemini_desk_tool_definition;
@@ -30,7 +29,6 @@ pub trait McpToolBackend: Send + Sync {
 
 pub struct McpServerState {
     pub oauth: Arc<OAuthService>,
-    pub config: Arc<RwLock<AppConfig>>,
     pub sessions: SessionManager,
     pub backend: Arc<dyn McpToolBackend>,
 }
@@ -244,7 +242,10 @@ async fn mcp_delete_handler(
 
 #[cfg(test)]
 mod tests {
+    use std::sync::RwLock;
+
     use super::*;
+    use crate::config::AppConfig;
     use crate::db::StateDb;
 
     struct DummyBackend;
@@ -279,7 +280,6 @@ mod tests {
 
         let state = Arc::new(McpServerState {
             oauth,
-            config: cfg,
             sessions: SessionManager::new(),
             backend: Arc::new(DummyBackend),
         });

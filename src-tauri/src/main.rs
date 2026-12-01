@@ -535,7 +535,6 @@ fn main() {
             ));
             let mcp_state = Arc::new(McpServerState {
                 oauth,
-                config: st.config.clone(),
                 sessions: SessionManager::new(),
                 backend: dispatcher,
             });
