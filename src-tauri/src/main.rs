@@ -1,0 +1,22 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+#[tauri::command]
+fn bridge_emit(_event_type: String, _payload_json: String) {}
+
+fn main() {
+    if let Err(err) = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![bridge_emit])
+        .run(tauri::generate_context!())
+    {
+        eprintln!("failed to run gemini-desk: {err}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn placeholder_scaffold_compiles() {
+        assert_eq!(2 + 2, 4);
+    }
+}

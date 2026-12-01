@@ -1,0 +1,34 @@
+[package]
+name = "gemini-desk"
+version = "0.1.0"
+description = "Linux-first Tauri v2 desktop coding wrapper for Google Gemini Web with local MCP Custom Connector"
+authors = ["NotLeji"]
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+axum = "0.8"
+rusqlite = { version = "0.32", features = ["bundled"] }
+portable-pty = "0.8"
+nix = { version = "0.29", features = ["signal"] }
+similar = "2"
+ignore = "0.4"
+regex = "1"
+async-trait = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+sha2 = "0.10"
+subtle = "2"
+base64 = "0.22"
+rand = "0.8"
+uuid = { version = "1", features = ["v4"] }
+thiserror = "2"
+dirs = "6"
+tracing = "0.1"
+tracing-subscriber = "0.3"
