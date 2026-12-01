@@ -24,6 +24,32 @@ pub struct AuditLogRow {
     pub created_at: i64,
 }
 
+#[derive(Debug, Clone)]
+pub struct OAuthClientRecord {
+    pub client_id: String,
+    pub client_name: String,
+    pub redirect_uris: Vec<String>,
+    pub client_secret_hash: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct OAuthCodeRecord {
+    pub client_id: String,
+    pub redirect_uri: String,
+    pub code_challenge: String,
+    pub code_challenge_method: String,
+    pub scope: String,
+    pub expires_at: i64,
+}
+
+#[derive(Debug, Clone)]
+pub struct OAuthTokenRecord {
+    pub token_hash: String,
+    pub client_id: String,
+    pub refresh_hash: String,
+    pub expires_at: i64,
+}
+
 impl StateDb {
     pub fn open(path: &Path) -> Result<Self, AppError> {
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
@@ -138,6 +164,168 @@ impl StateDb {
             })?
             .collect::<Result<Vec<_>, _>>()?;
         Ok(rows)
+    }
+
+    pub fn insert_oauth_client(
+        &self,
+        client_id: &str,
+        client_name: &str,
+        redirect_uris: &[String],
+        client_secret_hash: Option<&str>,
+    ) -> Result<(), AppError> {
+        let now = unix_now_secs();
+        let uris_json = serde_json::to_string(redirect_uris)?;
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO oauth_clients
+             (client_id, client_name, redirect_uris_json, client_secret_hash, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![client_id, client_name, uris_json, client_secret_hash, now],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_oauth_client(&self, client_id: &str) -> Result<Option<OAuthClientRecord>, AppError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT client_id, client_name, redirect_uris_json, client_secret_hash
+             FROM oauth_clients WHERE client_id = ?1",
+        )?;
+        let mut rows = stmt.query(params![client_id])?;
+        let Some(row) = rows.next()? else {
+            return Ok(None);
+        };
+        let uris_raw: String = row.get(2)?;
+        let redirect_uris: Vec<String> = serde_json::from_str(&uris_raw)?;
+        Ok(Some(OAuthClientRecord {
+            client_id: row.get(0)?,
+            client_name: row.get(1)?,
+            redirect_uris,
+            client_secret_hash: row.get(3)?,
+        }))
+    }
+
+    pub fn insert_oauth_code(
+        &self,
+        code_hash: &str,
+        record: &OAuthCodeRecord,
+    ) -> Result<(), AppError> {
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO oauth_codes
+             (code_hash, client_id, redirect_uri, code_challenge, code_challenge_method, scope, expires_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                code_hash,
+                record.client_id,
+                record.redirect_uri,
+                record.code_challenge,
+                record.code_challenge_method,
+                record.scope,
+                record.expires_at
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn consume_oauth_code(&self, code_hash: &str) -> Result<Option<OAuthCodeRecord>, AppError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT client_id, redirect_uri, code_challenge, code_challenge_method, scope, expires_at
+             FROM oauth_codes WHERE code_hash = ?1",
+        )?;
+        let mut rows = stmt.query(params![code_hash])?;
+        let record = if let Some(row) = rows.next()? {
+            Some(OAuthCodeRecord {
+                client_id: row.get(0)?,
+                redirect_uri: row.get(1)?,
+                code_challenge: row.get(2)?,
+                code_challenge_method: row.get(3)?,
+                scope: row.get(4)?,
+                expires_at: row.get(5)?,
+            })
+        } else {
+            None
+        };
+        drop(rows);
+        drop(stmt);
+        conn.execute(
+            "DELETE FROM oauth_codes WHERE code_hash = ?1",
+            params![code_hash],
+        )?;
+        Ok(record)
+    }
+
+    pub fn insert_oauth_token(
+        &self,
+        token_hash: &str,
+        client_id: &str,
+        refresh_hash: &str,
+        expires_at: i64,
+    ) -> Result<(), AppError> {
+        let now = unix_now_secs();
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO oauth_tokens
+             (token_hash, client_id, refresh_hash, prev_refresh_hash, prev_refresh_expires_at, expires_at, created_at)
+             VALUES (?1, ?2, ?3, NULL, NULL, ?4, ?5)",
+            params![token_hash, client_id, refresh_hash, expires_at, now],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_oauth_token_by_hash(
+        &self,
+        token_hash: &str,
+    ) -> Result<Option<OAuthTokenRecord>, AppError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT token_hash, client_id, refresh_hash, expires_at
+             FROM oauth_tokens WHERE token_hash = ?1",
+        )?;
+        let mut rows = stmt.query(params![token_hash])?;
+        let Some(row) = rows.next()? else {
+            return Ok(None);
+        };
+        Ok(Some(OAuthTokenRecord {
+            token_hash: row.get(0)?,
+            client_id: row.get(1)?,
+            refresh_hash: row.get(2)?,
+            expires_at: row.get(3)?,
+        }))
+    }
+
+    pub fn rotate_oauth_token(
+        &self,
+        client_id: &str,
+        old_refresh_hash: &str,
+        new_token_hash: &str,
+        new_refresh_hash: &str,
+        new_expires_at: i64,
+        grace_expires_at: i64,
+    ) -> Result<bool, AppError> {
+        let now = unix_now_secs();
+        let conn = self.lock()?;
+        let updated = conn.execute(
+            "UPDATE oauth_tokens
+             SET token_hash = ?1,
+                 refresh_hash = ?2,
+                 prev_refresh_hash = ?3,
+                 prev_refresh_expires_at = ?4,
+                 expires_at = ?5,
+                 created_at = ?6
+             WHERE client_id = ?7 AND refresh_hash = ?3",
+            params![
+                new_token_hash,
+                new_refresh_hash,
+                old_refresh_hash,
+                grace_expires_at,
+                new_expires_at,
+                now,
+                client_id
+            ],
+        )?;
+        Ok(updated > 0)
     }
 }
 
