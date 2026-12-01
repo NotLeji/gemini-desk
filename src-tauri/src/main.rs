@@ -158,6 +158,7 @@ fn bridge_emit(
         "turn_delta" => "bridge:turn_delta",
         "turn_complete" => "bridge:turn_complete",
         "conversations" => "bridge:conversations",
+        "models" => "bridge:models",
         "needs_attention" => "bridge:needs_attention",
         "permission_prompt" => {
             let auto_approve = state
@@ -305,6 +306,14 @@ fn select_model(app: AppHandle, state: State<'_, AppState>, model: String) -> Re
     let encoded = serde_json::to_string(&model)?;
     let js = format!("window.__geminiDeskBridge?.selectModel({encoded})");
     state.bridge.eval_bridge(&app, &profile, &js)
+}
+
+#[tauri::command]
+fn refresh_models(app: AppHandle, state: State<'_, AppState>) -> Result<(), AppError> {
+    let profile = state.active_profile()?;
+    state
+        .bridge
+        .eval_bridge(&app, &profile, "window.__geminiDeskBridge?.refreshModels()")
 }
 
 #[tauri::command]
@@ -527,7 +536,33 @@ fn bootstrap_state() -> Result<AppState, AppError> {
     })
 }
 
+pub(crate) fn enable_hardware_acceleration(window: &tauri::WebviewWindow) {
+    #[cfg(target_os = "linux")]
+    {
+        let _ = window.with_webview(|wv| {
+            use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
+            let view = wv.inner();
+            if let Some(settings) = WebViewExt::settings(&view) {
+                settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Always);
+                settings.set_enable_webgl(true);
+                settings.set_enable_smooth_scrolling(true);
+            }
+        });
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = window;
+    }
+}
+
 fn main() {
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var_os("WEBKIT_FORCE_COMPOSITING_MODE").is_none() {
+            std::env::set_var("WEBKIT_FORCE_COMPOSITING_MODE", "1");
+        }
+    }
+
     let _ = tracing_subscriber::fmt::try_init();
 
     let state = match bootstrap_state() {
@@ -579,6 +614,9 @@ fn main() {
                 }
             });
 
+            if let Some(main_win) = app.get_webview_window("main") {
+                enable_hardware_acceleration(&main_win);
+            }
             if let Ok(profile) = st.active_profile() {
                 if let Err(err) = st.bridge.ensure_webview(app.handle(), &profile, false) {
                     tracing::warn!("deferred Gemini WebView init: {err}");
@@ -596,6 +634,7 @@ fn main() {
             new_chat,
             select_conversation,
             select_model,
+            refresh_models,
             stop_generation,
             respond_permission,
             toggle_gemini_webview,

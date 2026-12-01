@@ -152,6 +152,11 @@ export interface HudTaskStatusPayload {
   status: "running" | "finished" | "killed" | string;
 }
 
+export interface ModelsPayload {
+  active: string;
+  items: string[];
+}
+
 export type PermissionAction = "allow" | "always_allow" | "deny";
 
 export interface AppEventHandlers {
@@ -160,6 +165,7 @@ export interface AppEventHandlers {
   onPermissionPrompt: (payload: PermissionPromptPayload) => void;
   onNeedsAttention: (payload: NeedsAttentionPayload) => void;
   onConversations: (payload: ConversationsPayload) => void;
+  onModels: (payload: ModelsPayload) => void;
   onToolStarted: (payload: HudToolStartedPayload) => void;
   onToolStdout: (payload: HudToolStdoutPayload) => void;
   onToolDiff: (payload: HudToolDiffPayload) => void;
@@ -194,6 +200,7 @@ export const ipc = {
   selectConversation: (idOrUrl: string) =>
     invoke<void>("select_conversation", { idOrUrl }),
   selectModel: (model: string) => invoke<void>("select_model", { model }),
+  refreshModels: () => invoke<void>("refresh_models"),
   stopGeneration: () => invoke<void>("stop_generation"),
   respondPermission: (action: PermissionAction) =>
     invoke<void>("respond_permission", { action }),
@@ -233,6 +240,7 @@ export async function subscribeAppEvents(
     listen<ConversationsPayload>("bridge:conversations", (e) =>
       handlers.onConversations(e.payload),
     ),
+    listen<ModelsPayload>("bridge:models", (e) => handlers.onModels(e.payload)),
     listen<HudToolStartedPayload>("hud:tool_started", (e) =>
       handlers.onToolStarted(e.payload),
     ),

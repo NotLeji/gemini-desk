@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Plus, Search, Shield, ShieldAlert } from "lucide-react";
+import { ChevronDown, Plus, Search, Shield, ShieldAlert, X } from "lucide-react";
 import { useAppStore } from "../stores/appStore";
 
 function splitWorkspace(workspace: string | null): { name: string; parent: string } {
@@ -18,6 +18,9 @@ export function Sidebar() {
   const tunnelStatus = useAppStore((s) => s.tunnelStatus);
   const mcpServers = useAppStore((s) => s.mcpServers);
   const timeline = useAppStore((s) => s.timeline);
+  const sidebarOpen = useAppStore((s) => s.sidebarOpen);
+  const sidebarWidth = useAppStore((s) => s.sidebarWidth);
+  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const newChat = useAppStore((s) => s.newChat);
   const selectConversation = useAppStore((s) => s.selectConversation);
   const switchAccount = useAppStore((s) => s.switchAccount);
@@ -26,6 +29,8 @@ export function Sidebar() {
 
   const [query, setQuery] = useState("");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+
+  if (!sidebarOpen) return null;
 
   const activeAccount =
     accounts.accounts.find((a) => a.id === accounts.active_id) ?? accounts.accounts[0];
@@ -37,22 +42,35 @@ export function Sidebar() {
   );
 
   return (
-    <aside className="w-[256px] shrink-0 h-full bg-[var(--bg-chrome)] border-r border-[var(--line-subtle)] flex flex-col select-none">
-      <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between gap-2 relative">
-        <span className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+    <aside
+      style={{ width: `${sidebarWidth}px` }}
+      className="shrink-0 h-full bg-[var(--bg-chrome)] flex flex-col select-none max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-30 max-md:!w-[min(280px,82vw)] max-md:shadow-2xl"
+    >
+      <div className="px-3.5 pt-3.5 pb-2 flex items-center justify-between gap-2 relative">
+        <span className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] truncate">
           gemini-desk
         </span>
-        <button
-          type="button"
-          onClick={() => setAccountMenuOpen((v) => !v)}
-          className="relay-transition flex items-center gap-1 px-2 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] text-[11.5px] text-[var(--ink-secondary)] hover:border-[var(--ink-muted)]"
-        >
-          <span className="max-w-[92px] truncate">{activeAccount?.label ?? "Default"}</span>
-          <ChevronDown className="w-3 h-3 text-[var(--ink-muted)]" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setAccountMenuOpen((v) => !v)}
+            className="relay-transition flex items-center gap-1 px-2 py-1 rounded-[6px] bg-white/[0.04] text-[11.5px] text-[var(--ink-secondary)] hover:bg-white/[0.08] hover:text-[var(--ink-primary)]"
+          >
+            <span className="max-w-[88px] truncate">{activeAccount?.label ?? "Default"}</span>
+            <ChevronDown className="w-3 h-3 text-[var(--ink-muted)]" />
+          </button>
+          <button
+            type="button"
+            aria-label="Close sidebar"
+            onClick={() => setSidebarOpen(false)}
+            className="md:hidden p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
 
         {accountMenuOpen && (
-          <div className="absolute right-3.5 top-11 z-30 w-48 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] p-1 shadow-xl">
+          <div className="absolute right-3.5 top-11 z-30 w-48 rounded-[10px] bg-[#16161a] ring-1 ring-white/[0.08] p-1 shadow-2xl">
             {accounts.accounts.map((acc) => {
               const isActive = acc.id === accounts.active_id;
               return (
@@ -65,8 +83,8 @@ export function Sidebar() {
                   }}
                   className={`relay-transition w-full text-left px-2.5 py-1.5 rounded-[6px] text-[12px] flex items-center justify-between ${
                     isActive
-                      ? "bg-[var(--bg-surface-active)] text-[var(--ink-primary)]"
-                      : "text-[var(--ink-secondary)] hover:bg-[var(--bg-surface-active)]"
+                      ? "bg-white/[0.08] text-[var(--ink-primary)]"
+                      : "text-[var(--ink-secondary)] hover:bg-white/[0.05]"
                   }`}
                 >
                   <span className="truncate">{acc.label}</span>
@@ -76,14 +94,14 @@ export function Sidebar() {
                 </button>
               );
             })}
-            <div className="my-1 border-t border-[var(--line-subtle)]" />
+            <div className="my-1 border-t border-white/[0.06]" />
             <button
               type="button"
               onClick={() => {
                 setAccountMenuOpen(false);
                 setActiveOverlay("settings", "accounts");
               }}
-              className="relay-transition w-full text-left px-2.5 py-1.5 rounded-[6px] text-[12px] text-[var(--accent-signal)] hover:bg-[var(--bg-surface-active)]"
+              className="relay-transition w-full text-left px-2.5 py-1.5 rounded-[6px] text-[12px] text-[var(--accent-signal)] hover:bg-white/[0.05]"
             >
               Manage accounts...
             </button>
@@ -91,23 +109,23 @@ export function Sidebar() {
         )}
       </div>
 
-      <div className="px-3.5 pb-2.5 flex items-center gap-1.5">
-        <label className="flex-1 flex items-center gap-1.5 px-2.5 h-7 rounded-[6px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] focus-within:border-[var(--line-interactive)]">
+      <div className="px-3 pb-2 flex items-center gap-1.5">
+        <label className="flex-1 flex items-center gap-1.5 px-2.5 h-7 rounded-[6px] bg-white/[0.04] focus-within:bg-white/[0.07]">
           <Search className="w-3 h-3 text-[var(--ink-muted)] shrink-0" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search threads..."
+            placeholder="Search..."
             className="w-full bg-transparent text-[12px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
           />
         </label>
         <button
           type="button"
           onClick={() => void newChat()}
-          className="relay-transition h-7 px-2.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--ink-muted)] flex items-center gap-1 shrink-0"
+          className="relay-transition h-7 px-2 rounded-[6px] text-[12px] font-medium text-[var(--ink-secondary)] hover:bg-white/[0.06] hover:text-[var(--ink-primary)] flex items-center gap-1 shrink-0"
         >
-          <Plus className="w-3 h-3" />
+          <Plus className="w-3.5 h-3.5" />
           <span>New</span>
         </button>
       </div>
@@ -115,17 +133,17 @@ export function Sidebar() {
       <button
         type="button"
         onClick={() => setActiveOverlay("settings", "workspace")}
-        className="relay-transition mx-3.5 mb-2 px-2 py-1.5 rounded-[6px] flex items-center justify-between gap-2 text-left hover:bg-[var(--bg-surface)]"
+        className="relay-transition mx-2.5 mb-1.5 px-2 py-1.5 rounded-[6px] flex items-center justify-between gap-2 text-left hover:bg-white/[0.05]"
       >
         <span className="text-[12px] font-medium text-[var(--ink-primary)] truncate">
           {wsName}
         </span>
-        <span className="font-mono-tabular text-[11px] text-[var(--ink-muted)] truncate max-w-[110px]">
+        <span className="font-mono-tabular text-[11px] text-[var(--ink-muted)] truncate max-w-[100px]">
           {wsParent}
         </span>
       </button>
 
-      <div className="flex-1 overflow-y-auto px-2.5 space-y-0.5">
+      <div className="flex-1 overflow-y-auto px-2.5 space-y-0.5 gpu-layer">
         {filtered.length === 0 ? (
           <p className="px-2 py-4 text-[12px] text-[var(--ink-muted)]">
             {conversations.length === 0
@@ -140,10 +158,10 @@ export function Sidebar() {
                 key={item.id}
                 type="button"
                 onClick={() => void selectConversation(item)}
-                className={`relay-transition w-full text-left px-2.5 py-2 rounded-[8px] border ${
+                className={`relay-transition w-full text-left px-2.5 py-2 rounded-[8px] ${
                   active
-                    ? "bg-[var(--bg-surface-active)] border-[#27272D]"
-                    : "border-transparent hover:bg-[var(--bg-surface)]"
+                    ? "bg-white/[0.07]"
+                    : "hover:bg-white/[0.04]"
                 }`}
               >
                 <div className="text-[12.5px] font-medium text-[var(--ink-primary)] truncate">
@@ -158,11 +176,11 @@ export function Sidebar() {
         )}
       </div>
 
-      <div className="px-3.5 py-3 border-t border-[var(--line-subtle)] space-y-2.5">
+      <div className="px-3 py-3 border-t border-white/[0.06] space-y-2">
         <button
           type="button"
           onClick={() => setActiveOverlay("settings", "workspace")}
-          className="relay-transition w-full flex items-center justify-between text-[11.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+          className="relay-transition w-full px-1 flex items-center justify-between text-[11.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
         >
           <span className="flex items-center gap-1.5">
             {config.unrestricted_access ? (
@@ -171,7 +189,7 @@ export function Sidebar() {
               <Shield className="w-3.5 h-3.5 text-[var(--accent-signal)]" />
             )}
             <span>
-              {config.unrestricted_access ? "Unrestricted host" : "Workspace-scoped"}
+              {config.unrestricted_access ? "Unrestricted" : "Workspace-scoped"}
             </span>
           </span>
           <span className="font-mono-tabular text-[11px]">
@@ -182,9 +200,9 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => setHudTab("terminal")}
-          className="relay-transition w-full flex items-center justify-between text-[11.5px] hover:opacity-90"
+          className="relay-transition w-full px-1 flex items-center justify-between text-[11.5px] hover:opacity-90"
         >
-          <span className="text-[var(--ink-muted)]">Background tasks</span>
+          <span className="text-[var(--ink-muted)]">Tasks</span>
           <span
             className={`font-mono-tabular ${
               runningTasks > 0 ? "text-[var(--accent-signal)]" : "text-[var(--ink-muted)]"
@@ -194,21 +212,21 @@ export function Sidebar() {
           </span>
         </button>
 
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-1">
           <button
             type="button"
             onClick={() => setActiveOverlay("settings")}
-            className="relay-transition h-7 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-subtle)] text-[11.5px] text-[var(--ink-secondary)] hover:border-[var(--line-interactive)] hover:text-[var(--ink-primary)]"
+            className="relay-transition h-7 rounded-[6px] text-[11.5px] text-[var(--ink-secondary)] hover:bg-white/[0.06] hover:text-[var(--ink-primary)]"
           >
             Settings
           </button>
           <button
             type="button"
             onClick={() => setActiveOverlay("tunnel")}
-            className={`relay-transition h-7 rounded-[6px] border text-[11.5px] flex items-center justify-center gap-1 ${
+            className={`relay-transition h-7 rounded-[6px] text-[11.5px] flex items-center justify-center gap-1 ${
               tunnelStatus.active
-                ? "bg-[var(--accent-signal-tint)] border-[var(--accent-signal-border)] text-[var(--accent-signal)]"
-                : "bg-[var(--bg-surface)] border-[var(--line-subtle)] text-[var(--ink-secondary)] hover:border-[var(--line-interactive)]"
+                ? "bg-[var(--accent-signal-tint)] text-[var(--accent-signal)]"
+                : "text-[var(--ink-secondary)] hover:bg-white/[0.06]"
             }`}
           >
             {tunnelStatus.active && (
@@ -219,7 +237,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={() => setActiveOverlay("mcp")}
-            className="relay-transition h-7 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-subtle)] text-[11.5px] text-[var(--ink-secondary)] hover:border-[var(--line-interactive)] hover:text-[var(--ink-primary)] font-mono-tabular"
+            className="relay-transition h-7 rounded-[6px] text-[11.5px] text-[var(--ink-secondary)] hover:bg-white/[0.06] hover:text-[var(--ink-primary)] font-mono-tabular"
           >
             MCP {connectedMcpCount}
           </button>

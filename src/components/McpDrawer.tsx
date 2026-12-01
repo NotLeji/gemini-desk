@@ -13,10 +13,10 @@ function PillSwitch({
   onToggle: () => void;
 }) {
   const trackStyle = !checked
-    ? "bg-[#27272D] border-transparent justify-start"
+    ? "bg-[#27272D] justify-start"
     : amber
-      ? "bg-[#3F3F46] border-[#D97706] justify-end"
-      : "bg-[var(--accent-signal)] border-transparent justify-end";
+      ? "bg-[#3F3F46] justify-end"
+      : "bg-[var(--accent-signal)] justify-end";
 
   const knobStyle = !checked
     ? "bg-[var(--ink-muted)]"
@@ -31,7 +31,7 @@ function PillSwitch({
       aria-checked={checked}
       aria-label={label}
       onClick={onToggle}
-      className={`relay-transition w-8 h-[18px] p-[2px] rounded-full border flex items-center shrink-0 ${trackStyle}`}
+      className={`relay-transition w-8 h-[18px] p-[2px] rounded-full flex items-center shrink-0 ${trackStyle}`}
     >
       <span className={`w-3.5 h-3.5 rounded-full relay-transition ${knobStyle}`} />
     </button>
@@ -81,25 +81,23 @@ export function McpDrawer() {
         aria-modal="true"
         aria-label="MCP Servers"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[560px] h-full bg-[var(--bg-chrome)] border-l border-[var(--line-subtle)] flex flex-col"
+        className="w-full max-w-[560px] h-full bg-[var(--bg-chrome)] ring-1 ring-white/[0.08] flex flex-col"
       >
-        <header className="px-5 py-3.5 border-b border-[var(--line-subtle)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)] truncate">
-              MCP Servers · ~/.config/gemini-desk/mcp.json
-            </h2>
-          </div>
+        <header className="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between gap-3">
+          <h2 className="text-[14px] font-semibold text-[var(--ink-primary)] truncate">
+            MCP Servers · ~/.config/gemini-desk/mcp.json
+          </h2>
           <button
             type="button"
             onClick={() => setActiveOverlay("none")}
-            className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[#27272D] font-mono-tabular text-[11.5px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.05] font-mono-tabular text-[11.5px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           >
             Esc
           </button>
         </header>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          <div className="rounded-[8px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] divide-y divide-[var(--line-subtle)]">
+          <div className="rounded-[8px] bg-[var(--bg-ground)] divide-y divide-white/[0.05]">
             {mcpServers.length === 0 ? (
               <p className="p-4 text-[12px] text-[var(--ink-muted)]">
                 No external MCP servers configured in mcp.json.
@@ -150,7 +148,7 @@ export function McpDrawer() {
                           <button
                             type="button"
                             onClick={() => void connectMcpServer(srv.name)}
-                            className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface-active)] border border-[var(--line-interactive)] text-[11.5px] text-[var(--ink-primary)] hover:border-[var(--ink-muted)]"
+                            className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.06] text-[11.5px] text-[var(--ink-primary)] hover:bg-white/[0.1]"
                           >
                             {isConnected ? "Reconnect" : "Connect"}
                           </button>
@@ -202,16 +200,16 @@ export function McpDrawer() {
               onChange={(e) => setDraftJson(e.target.value)}
               spellCheck={false}
               rows={14}
-              className="w-full rounded-[8px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] p-3.5 font-mono-tabular text-[12px] leading-[1.55] text-[var(--ink-primary)] focus:border-[var(--line-interactive)] focus:outline-none"
+              className="w-full rounded-[8px] bg-[var(--bg-ground)] p-3.5 font-mono-tabular text-[12px] leading-[1.55] text-[var(--ink-primary)] focus:outline-none"
             />
           </div>
         </div>
 
-        <footer className="px-5 py-3.5 border-t border-[var(--line-subtle)] flex items-center justify-end gap-2">
+        <footer className="px-5 py-3.5 border-t border-white/[0.06] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => setActiveOverlay("none")}
-            className="relay-transition h-8 px-3 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            className="relay-transition h-8 px-3 rounded-[6px] bg-white/[0.05] text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           >
             Cancel
           </button>

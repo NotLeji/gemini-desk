@@ -10,6 +10,7 @@ const TABS: { id: HudTab; label: string }[] = [
 
 export function CodingHud() {
   const hudOpen = useAppStore((s) => s.hudOpen);
+  const hudWidth = useAppStore((s) => s.hudWidth);
   const hudTab = useAppStore((s) => s.hudTab);
   const timeline = useAppStore((s) => s.timeline);
   const ptyStreams = useAppStore((s) => s.ptyStreams);
@@ -31,18 +32,14 @@ export function CodingHud() {
   const activePty = activeKey ? ptyStreams[activeKey] : null;
   const runningTaskKey =
     streamKeys.find((k) => ptyStreams[k].status === "running") ?? null;
-  const anyRunning = timeline.some((t) => t.status === "running") || Boolean(runningTaskKey);
 
   return (
-    <aside className="w-[400px] shrink-0 h-full bg-[var(--bg-chrome)] flex flex-col max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:shadow-2xl relative">
-      <div
-        className={`absolute left-0 top-0 bottom-0 w-px ${
-          anyRunning ? "airlock-line-active" : "bg-[var(--line-subtle)]"
-        }`}
-      />
-
-      <header className="h-11 shrink-0 px-3.5 border-b border-[var(--line-subtle)] flex items-center justify-between gap-2">
-        <nav className="flex items-center gap-1">
+    <aside
+      style={{ width: `${hudWidth}px` }}
+      className="shrink-0 h-full bg-[var(--bg-chrome)] flex flex-col max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:!w-[min(400px,90vw)] max-lg:shadow-2xl"
+    >
+      <header className="h-11 shrink-0 px-3.5 border-b border-white/[0.06] flex items-center justify-between gap-2">
+        <nav className="flex items-center gap-1 min-w-0">
           {TABS.map((tab) => {
             const active = hudTab === tab.id;
             return (
@@ -52,7 +49,7 @@ export function CodingHud() {
                 onClick={() => setHudTab(tab.id)}
                 className={`relay-transition px-2 py-1 rounded-[5px] text-[12px] font-medium ${
                   active
-                    ? "bg-[var(--bg-surface-active)] text-[var(--ink-primary)]"
+                    ? "bg-white/[0.08] text-[var(--ink-primary)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                 }`}
               >
@@ -62,12 +59,12 @@ export function CodingHud() {
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           {runningTaskKey && (
             <button
               type="button"
               onClick={() => void killTask(runningTaskKey)}
-              className="relay-transition h-6 px-2.5 rounded-[6px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-ink)] text-[11px] font-semibold hover:brightness-110"
+              className="relay-transition h-6 px-2.5 rounded-[6px] bg-[var(--danger-bg)] text-[var(--danger-ink)] text-[11px] font-semibold hover:brightness-110"
             >
               Kill task
             </button>
@@ -83,7 +80,7 @@ export function CodingHud() {
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3 gpu-layer">
         {hudTab === "timeline" && (
           <>
             {timeline.length === 0 ? (
@@ -125,7 +122,7 @@ export function CodingHud() {
             )}
 
             {activePty && (
-              <div className="rounded-[8px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] p-3 space-y-2">
+              <div className="rounded-[8px] bg-[var(--bg-ground)] p-3 space-y-2">
                 <div className="flex items-center justify-between font-mono-tabular text-[11px] text-[var(--ink-muted)]">
                   <span>pty 80x24 · 45s hold</span>
                   <span>{activePty.status}</span>
@@ -146,9 +143,9 @@ export function CodingHud() {
               diffs.map((d, idx) => (
                 <div
                   key={`${d.path}-${idx}`}
-                  className="rounded-[8px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] overflow-hidden"
+                  className="rounded-[8px] bg-[var(--bg-ground)] overflow-hidden"
                 >
-                  <div className="px-3 py-1.5 border-b border-[var(--line-subtle)] font-mono-tabular text-[11.5px] text-[var(--ink-primary)] truncate">
+                  <div className="px-3 py-1.5 border-b border-white/[0.06] font-mono-tabular text-[11.5px] text-[var(--ink-primary)] truncate">
                     {d.path}
                   </div>
                   <pre className="font-mono-tabular text-[11px] leading-[1.45] p-3 overflow-x-auto">
@@ -187,10 +184,10 @@ export function CodingHud() {
                       key={id}
                       type="button"
                       onClick={() => setSelectedTaskId(id)}
-                      className={`px-2 py-1 rounded-[5px] font-mono-tabular text-[11px] border ${
+                      className={`px-2 py-1 rounded-[5px] font-mono-tabular text-[11px] ${
                         activeKey === id
-                          ? "bg-[var(--bg-surface-active)] border-[var(--line-interactive)] text-[var(--ink-primary)]"
-                          : "border-[var(--line-subtle)] text-[var(--ink-muted)]"
+                          ? "bg-white/[0.08] text-[var(--ink-primary)]"
+                          : "bg-white/[0.03] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                       }`}
                     >
                       {id.slice(0, 8)} · {ptyStreams[id].status}
@@ -198,7 +195,7 @@ export function CodingHud() {
                   ))}
                 </div>
                 {activePty && (
-                  <pre className="rounded-[8px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] p-3 font-mono-tabular text-[11.5px] leading-[1.45] text-[var(--ink-primary)] whitespace-pre-wrap break-words max-h-[60vh] overflow-y-auto">
+                  <pre className="rounded-[8px] bg-[var(--bg-ground)] p-3 font-mono-tabular text-[11.5px] leading-[1.45] text-[var(--ink-primary)] whitespace-pre-wrap break-words max-h-[60vh] overflow-y-auto">
                     {activePty.output || "(empty output)"}
                   </pre>
                 )}
@@ -215,7 +212,7 @@ export function CodingHud() {
               recentAuditLogs.map((row) => (
                 <div
                   key={row.id}
-                  className="rounded-[6px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] px-3 py-2 font-mono-tabular text-[11px] space-y-1"
+                  className="rounded-[6px] bg-[var(--bg-ground)] px-3 py-2 font-mono-tabular text-[11px] space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[var(--ink-primary)]">{row.action}</span>

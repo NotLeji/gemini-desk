@@ -13,6 +13,7 @@
     "allow-new-chat",
     "allow-select-conversation",
     "allow-select-model",
+    "allow-refresh-models",
     "allow-stop-generation",
     "allow-respond-permission",
     "allow-toggle-gemini-webview",

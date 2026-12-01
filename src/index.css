@@ -58,9 +58,18 @@ body,
   background-color: #ffffff;
 }
 
+.gpu-layer {
+  transform: translateZ(0);
+  contain: layout style;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
 :focus-visible {
-  outline: 1.5px solid var(--accent-signal);
-  outline-offset: 2px;
+  outline: 1px solid rgba(255, 255, 255, 0.28);
+  outline-offset: 1px;
 }
 
 @keyframes airlock-pulse {

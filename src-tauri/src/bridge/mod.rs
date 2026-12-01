@@ -36,10 +36,17 @@ impl BridgeManager {
     ) -> Result<Self, AppError> {
         let selectors_json = if selectors_path.exists() {
             let raw = fs::read_to_string(selectors_path)?;
-            if serde_json::from_str::<serde_json::Value>(&raw).is_ok() {
-                raw
-            } else {
-                DEFAULT_SELECTORS_JSON.to_string()
+            match serde_json::from_str::<serde_json::Value>(&raw) {
+                Ok(val) => {
+                    let ver = val.get("version").and_then(|v| v.as_u64()).unwrap_or(1);
+                    if ver < 2 {
+                        let _ = fs::write(selectors_path, DEFAULT_SELECTORS_JSON);
+                        DEFAULT_SELECTORS_JSON.to_string()
+                    } else {
+                        raw
+                    }
+                }
+                Err(_) => DEFAULT_SELECTORS_JSON.to_string(),
             }
         } else {
             if let Some(parent) = selectors_path
@@ -110,6 +117,8 @@ impl BridgeManager {
             })
             .build()
             .map_err(|err| AppError::Bridge(format!("failed to create Gemini WebView: {err}")))?;
+
+        crate::enable_hardware_acceleration(&win);
 
         let win_for_close = win.clone();
         let vis_for_close = self.visible.clone();

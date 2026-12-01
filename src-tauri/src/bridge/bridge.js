@@ -49,6 +49,47 @@
   let lastConversationsSig = "";
   let lastPermissionSig = "";
   let lastAttentionSig = "";
+  let lastModelsSig = "";
+  let knownModelItems = [];
+  let autoSyncedModels = false;
+
+  function cleanModelLabel(el) {
+    if (!el) return "";
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll("mat-icon, svg, [aria-hidden='true']").forEach((n) => n.remove());
+    const lines = (clone.innerText || clone.textContent || "")
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (lines.length === 0) return "";
+    return (lines.find((l) => l.toLowerCase() !== "gemini") || lines[0]).slice(0, 64);
+  }
+
+  function collectModels(forceEmit) {
+    const trigger = queryFirst(SELECTORS.modelSelectorTrigger);
+    const active = cleanModelLabel(trigger);
+    const menuEls = queryAll(SELECTORS.modelMenuItems);
+    if (menuEls.length > 0) {
+      const seen = new Set();
+      const next = [];
+      for (const el of menuEls) {
+        const lbl = cleanModelLabel(el);
+        if (!lbl || seen.has(lbl)) continue;
+        seen.add(lbl);
+        next.push(lbl);
+      }
+      if (next.length > 0) {
+        knownModelItems = next;
+      }
+    }
+    const items = knownModelItems.length > 0 ? knownModelItems : active ? [active] : [];
+    const sig = `${active}::${items.join("|")}`;
+    if (forceEmit || (sig !== "::" && sig !== lastModelsSig)) {
+      lastModelsSig = sig;
+      emit("models", { active, items });
+    }
+    return Boolean(trigger);
+  }
 
   function scanDom() {
     const responses = queryAll(SELECTORS.modelResponse);
@@ -151,6 +192,14 @@
       };
     }
 
+    const hasTrigger = collectModels(false);
+    if (hasTrigger && !autoSyncedModels && knownModelItems.length === 0) {
+      autoSyncedModels = true;
+      setTimeout(() => {
+        window.__geminiDeskBridge?.refreshModels();
+      }, 900);
+    }
+
     const attSig = nextAttention ? nextAttention.reason : "cleared";
     if (attSig !== lastAttentionSig) {
       lastAttentionSig = attSig;
@@ -234,18 +283,41 @@
       }
       return true;
     },
+    refreshModels() {
+      const trigger = queryFirst(SELECTORS.modelSelectorTrigger);
+      if (!trigger) {
+        collectModels(true);
+        return false;
+      }
+      const existing = queryAll(SELECTORS.modelMenuItems);
+      if (existing.length > 0) {
+        collectModels(true);
+        return true;
+      }
+      trigger.click();
+      setTimeout(() => {
+        collectModels(true);
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        document.body?.click();
+      }, 160);
+      return true;
+    },
     selectModel(modelName) {
       const trigger = queryFirst(SELECTORS.modelSelectorTrigger);
       if (!trigger) return false;
       trigger.click();
       setTimeout(() => {
+        collectModels(false);
         const items = queryAll(SELECTORS.modelMenuItems);
         const target = items.find((el) =>
-          (el.innerText || el.textContent || "")
-            .toLowerCase()
-            .includes(String(modelName).toLowerCase()),
+          cleanModelLabel(el).toLowerCase().includes(String(modelName).toLowerCase()),
         );
-        if (target) target.click();
+        if (target) {
+          target.click();
+          setTimeout(() => collectModels(true), 120);
+        } else {
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        }
       }, 150);
       return true;
     },

@@ -7,7 +7,7 @@ export function PermissionCard() {
   if (!prompt) return null;
 
   return (
-    <div className="rounded-[8px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] p-4 space-y-3">
+    <div className="rounded-[10px] bg-[var(--bg-surface)] ring-1 ring-white/[0.07] p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-medium text-[var(--ink-primary)]">
           Connector approval required: {prompt.connector_name}
@@ -17,11 +17,11 @@ export function PermissionCard() {
         </span>
       </div>
 
-      <p className="font-mono-tabular text-[12px] text-[var(--ink-secondary)] whitespace-pre-wrap break-words leading-relaxed bg-[var(--bg-ground)] border border-[var(--line-subtle)] rounded-[6px] px-3 py-2">
+      <p className="font-mono-tabular text-[12px] text-[var(--ink-secondary)] whitespace-pre-wrap break-words leading-relaxed bg-[var(--bg-ground)] rounded-[6px] px-3 py-2">
         {prompt.summary}
       </p>
 
-      <div className="flex items-center gap-2 pt-0.5">
+      <div className="flex flex-wrap items-center gap-2 pt-0.5">
         <button
           type="button"
           onClick={() => void respondPermission("allow")}
@@ -32,14 +32,14 @@ export function PermissionCard() {
         <button
           type="button"
           onClick={() => void respondPermission("always_allow")}
-          className="relay-transition h-[29px] px-3 rounded-[6px] bg-[var(--bg-surface-active)] border border-[var(--line-interactive)] text-[var(--ink-primary)] text-[12px] font-medium hover:border-[var(--ink-muted)]"
+          className="relay-transition h-[29px] px-3 rounded-[6px] bg-white/[0.06] text-[var(--ink-primary)] text-[12px] font-medium hover:bg-white/[0.1]"
         >
           Always Allow
         </button>
         <button
           type="button"
           onClick={() => void respondPermission("deny")}
-          className="relay-transition h-[29px] px-3 rounded-[6px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-ink)] text-[12px] font-semibold hover:brightness-110"
+          className="relay-transition h-[29px] px-3 rounded-[6px] bg-[var(--danger-bg)] text-[var(--danger-ink)] text-[12px] font-semibold hover:brightness-110"
         >
           Deny
         </button>

@@ -58,6 +58,7 @@ interface AppStoreState {
   conversations: ConversationItem[];
   activeConversationId: string | null;
   activeModel: string;
+  availableModels: string[];
   turns: ChatTurn[];
   streamingText: string;
   isStreaming: boolean;
@@ -68,7 +69,10 @@ interface AppStoreState {
   ptyStreams: Record<string, PtyStream>;
   selectedTaskId: string | null;
   diffs: HudToolDiffPayload[];
+  sidebarOpen: boolean;
+  sidebarWidth: number;
   hudOpen: boolean;
+  hudWidth: number;
   hudTab: HudTab;
   activeOverlay: ActiveOverlay;
   settingsCategory: SettingsCategory;
@@ -77,7 +81,10 @@ interface AppStoreState {
   clearError: () => void;
   dismissAttention: () => void;
   setError: (msg: string) => void;
+  setSidebarOpen: (open: boolean) => void;
+  setSidebarWidth: (width: number) => void;
   setHudOpen: (open: boolean) => void;
+  setHudWidth: (width: number) => void;
   setHudTab: (tab: HudTab) => void;
   setActiveOverlay: (overlay: ActiveOverlay, settingsCategory?: SettingsCategory) => void;
   setSelectedTaskId: (taskId: string | null) => void;
@@ -86,6 +93,7 @@ interface AppStoreState {
   newChat: () => Promise<void>;
   selectConversation: (item: ConversationItem) => Promise<void>;
   selectModel: (model: string) => Promise<void>;
+  refreshModels: () => Promise<void>;
   stopGeneration: () => Promise<void>;
   respondPermission: (action: PermissionAction) => Promise<void>;
   toggleGeminiWebview: (visible?: boolean) => Promise<void>;
@@ -139,7 +147,8 @@ export const useAppStore = create<AppStoreState>((set) => ({
   recentAuditLogs: [],
   conversations: [],
   activeConversationId: null,
-  activeModel: "Gemini 2.5 Pro",
+  activeModel: "",
+  availableModels: [],
   turns: [],
   streamingText: "",
   isStreaming: false,
@@ -150,7 +159,10 @@ export const useAppStore = create<AppStoreState>((set) => ({
   ptyStreams: {},
   selectedTaskId: null,
   diffs: [],
+  sidebarOpen: true,
+  sidebarWidth: 248,
   hudOpen: true,
+  hudWidth: 380,
   hudTab: "timeline",
   activeOverlay: "none",
   settingsCategory: "workspace",
@@ -158,7 +170,12 @@ export const useAppStore = create<AppStoreState>((set) => ({
   clearError: () => set({ errorBanner: null }),
   dismissAttention: () => set({ attention: null }),
   setError: (msg) => set({ errorBanner: msg }),
+  setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+  setSidebarWidth: (width) =>
+    set({ sidebarWidth: Math.min(380, Math.max(180, Math.round(width))) }),
   setHudOpen: (hudOpen) => set({ hudOpen }),
+  setHudWidth: (width) =>
+    set({ hudWidth: Math.min(600, Math.max(260, Math.round(width))) }),
   setHudTab: (hudTab) => set({ hudTab, hudOpen: true }),
   setActiveOverlay: (activeOverlay, settingsCategory) =>
     set((s) => ({
@@ -200,6 +217,11 @@ export const useAppStore = create<AppStoreState>((set) => ({
       onNeedsAttention: (attention) =>
         set({ attention: attention.reason === "cleared" ? null : attention }),
       onConversations: ({ items }) => set({ conversations: items }),
+      onModels: ({ active, items }) =>
+        set((s) => ({
+          activeModel: active || s.activeModel,
+          availableModels: items.length > 0 ? items : s.availableModels,
+        })),
       onToolStarted: ({ session_id, action, summary }) =>
         set((s) => ({
           timeline: [
@@ -361,6 +383,14 @@ export const useAppStore = create<AppStoreState>((set) => ({
     set({ activeModel: model, errorBanner: null });
     try {
       await ipc.selectModel(model);
+    } catch (err) {
+      set({ errorBanner: formatIpcError(err) });
+    }
+  },
+
+  refreshModels: async () => {
+    try {
+      await ipc.refreshModels();
     } catch (err) {
       set({ errorBanner: formatIpcError(err) });
     }

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "promptInput": [
     "rich-textarea [contenteditable=\"true\"]",
     "div[contenteditable=\"true\"][role=\"textbox\"]",
@@ -33,9 +33,17 @@
   ],
   "modelSelectorTrigger": [
     "button[data-test-id=\"bard-mode-menu-button\"]",
-    "button[aria-haspopup=\"menu\"][aria-label*=\"Gemini\"]"
+    "[data-test-id=\"bard-mode-menu-button\"] button",
+    "bard-mode-switcher button",
+    "button.logo-pill-btn",
+    "button[aria-haspopup=\"menu\"][aria-label*=\"Gemini\"]",
+    "button[aria-haspopup=\"listbox\"]"
   ],
   "modelMenuItems": [
+    "[data-test-id=\"bard-mode-option\"]",
+    "button.bard-mode-list-button",
+    ".cdk-overlay-pane [role=\"menuitem\"]",
+    ".cdk-overlay-pane [role=\"menuitemradio\"]",
     "[role=\"menuitem\"]",
     "mat-option",
     "[role=\"option\"]"

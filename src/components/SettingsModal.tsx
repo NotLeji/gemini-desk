@@ -92,10 +92,10 @@ export function SettingsModal() {
         aria-modal="true"
         aria-label="Settings"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[740px] rounded-[12px] bg-[var(--bg-chrome)] border border-[var(--line-interactive)] overflow-hidden flex min-h-[352px]"
+        className="w-full max-w-[740px] max-h-[90vh] overflow-y-auto rounded-[12px] bg-[var(--bg-chrome)] ring-1 ring-white/[0.08] overflow-hidden flex flex-col sm:flex-row min-h-[340px]"
       >
-        <nav className="w-[200px] shrink-0 bg-[var(--bg-nav)] border-r border-[var(--line-subtle)] p-4 space-y-1.5">
-          <div className="px-2 pb-2 text-[14px] font-semibold text-[var(--ink-primary)]">
+        <nav className="sm:w-[200px] shrink-0 bg-[var(--bg-nav)] border-b sm:border-b-0 sm:border-r border-white/[0.06] p-3 sm:p-4 flex sm:flex-col gap-1 overflow-x-auto">
+          <div className="hidden sm:block px-2 pb-2 text-[14px] font-semibold text-[var(--ink-primary)]">
             Settings
           </div>
           {navItems.map((item) => {
@@ -105,10 +105,10 @@ export function SettingsModal() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveOverlay("settings", item.id)}
-                className={`relay-transition w-full text-left px-2.5 py-2 rounded-[6px] text-[12.5px] border ${
+                className={`relay-transition text-left px-2.5 py-2 rounded-[6px] text-[12.5px] shrink-0 ${
                   active
-                    ? "bg-[var(--bg-surface-active)] border-[#27272D] text-[var(--ink-primary)] font-medium"
-                    : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    ? "bg-white/[0.08] text-[var(--ink-primary)] font-medium"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-white/[0.04]"
                 }`}
               >
                 {item.label}
@@ -117,15 +117,15 @@ export function SettingsModal() {
           })}
         </nav>
 
-        <div className="flex-1 p-5 space-y-4">
-          <header className="pb-3 border-b border-[var(--line-subtle)] flex items-center justify-between">
-            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+        <div className="flex-1 p-5 space-y-4 min-w-0">
+          <header className="pb-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)] truncate">
               {navItems.find((i) => i.id === settingsCategory)?.label}
             </h2>
             <button
               type="button"
               onClick={() => setActiveOverlay("none")}
-              className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[#27272D] font-mono-tabular text-[11.5px] text-[var(--ink-secondary)]"
+              className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.05] font-mono-tabular text-[11.5px] text-[var(--ink-secondary)]"
             >
               Esc
             </button>
@@ -147,19 +147,19 @@ export function SettingsModal() {
                     value={wsDraft}
                     onChange={(e) => setWsDraft(e.target.value)}
                     placeholder="/home/user/project"
-                    className="flex-1 h-8 px-3 rounded-[6px] bg-[var(--bg-ground)] border border-[var(--line-interactive)] font-mono-tabular text-[12px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--ink-muted)]"
+                    className="flex-1 min-w-0 h-8 px-3 rounded-[6px] bg-[var(--bg-ground)] font-mono-tabular text-[12px] text-[var(--ink-primary)]"
                   />
                   <button
                     type="button"
                     onClick={() => void setWorkspace(wsDraft)}
-                    className="relay-transition relay-cta h-8 px-3.5 rounded-[6px] bg-[var(--cta-bg)] text-[var(--cta-ink)] text-[12px] font-semibold"
+                    className="relay-transition relay-cta h-8 px-3.5 rounded-[6px] bg-[var(--cta-bg)] text-[var(--cta-ink)] text-[12px] font-semibold shrink-0"
                   >
                     Apply
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-[8px] bg-[var(--bg-surface)] border border-[var(--line-subtle)] divide-y divide-[var(--line-subtle)]">
+              <div className="rounded-[8px] bg-[var(--bg-surface)] divide-y divide-white/[0.05]">
                 <ToggleRow
                   title="Unrestricted home access"
                   subtitle="Allow file I/O and commands outside active workspace"
@@ -176,14 +176,14 @@ export function SettingsModal() {
                 />
               </div>
 
-              <div className="rounded-[8px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="rounded-[8px] bg-[var(--bg-ground)] px-3.5 py-2.5 flex items-center justify-between gap-2">
                 <span className="font-mono-tabular text-[12px] text-[var(--accent-signal)] truncate">
                   ● Local MCP listening: {localUrl}
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleCopyLocal()}
-                  className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] text-[11.5px] text-[var(--ink-primary)] shrink-0"
+                  className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.06] text-[11.5px] text-[var(--ink-primary)] shrink-0"
                 >
                   {copiedLocal ? "Copied" : "Copy"}
                 </button>
@@ -193,7 +193,7 @@ export function SettingsModal() {
 
           {settingsCategory === "accounts" && (
             <div className="space-y-4">
-              <div className="rounded-[8px] bg-[var(--bg-surface)] border border-[var(--line-subtle)] divide-y divide-[var(--line-subtle)]">
+              <div className="rounded-[8px] bg-[var(--bg-surface)] divide-y divide-white/[0.05]">
                 {accounts.accounts.map((acc) => {
                   const active = acc.id === accounts.active_id;
                   return (
@@ -213,7 +213,7 @@ export function SettingsModal() {
                         type="button"
                         disabled={active}
                         onClick={() => void switchAccount(acc.id)}
-                        className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface-active)] border border-[var(--line-interactive)] text-[11.5px] text-[var(--ink-primary)] disabled:text-[var(--accent-signal)] disabled:border-[var(--accent-signal-border)] shrink-0"
+                        className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.06] text-[11.5px] text-[var(--ink-primary)] disabled:text-[var(--accent-signal)] shrink-0"
                       >
                         {active ? "Active" : "Switch"}
                       </button>
@@ -228,13 +228,13 @@ export function SettingsModal() {
                   value={newLabel}
                   onChange={(e) => setNewLabel(e.target.value)}
                   placeholder="New profile label (e.g. Work)"
-                  className="flex-1 h-8 px-3 rounded-[6px] bg-[var(--bg-ground)] border border-[var(--line-interactive)] text-[12px] text-[var(--ink-primary)] focus:outline-none"
+                  className="flex-1 min-w-0 h-8 px-3 rounded-[6px] bg-[var(--bg-ground)] text-[12px] text-[var(--ink-primary)]"
                 />
                 <button
                   type="button"
                   disabled={!newLabel.trim()}
                   onClick={() => void handleAddAccount()}
-                  className="relay-transition relay-cta h-8 px-3.5 rounded-[6px] bg-[var(--cta-bg)] text-[var(--cta-ink)] text-[12px] font-semibold disabled:opacity-40"
+                  className="relay-transition relay-cta h-8 px-3.5 rounded-[6px] bg-[var(--cta-bg)] text-[var(--cta-ink)] text-[12px] font-semibold disabled:opacity-40 shrink-0"
                 >
                   Add Profile
                 </button>
@@ -244,20 +244,20 @@ export function SettingsModal() {
 
           {settingsCategory === "bridge" && (
             <div className="space-y-3 text-[12px] text-[var(--ink-secondary)]">
-              <div className="rounded-[8px] bg-[var(--bg-surface)] border border-[var(--line-subtle)] p-3.5 space-y-1.5">
+              <div className="rounded-[8px] bg-[var(--bg-surface)] p-3.5 space-y-1.5">
                 <div className="font-medium text-[var(--ink-primary)]">
                   Externalized DOM Selectors
                 </div>
                 <p className="text-[var(--ink-muted)]">
-                  Selectors are stored in <span className="font-mono-tabular">~/.config/gemini-desk/selectors.json</span> so Gemini Web DOM updates can be patched without recompiling.
+                  Selectors live in <span className="font-mono-tabular">~/.config/gemini-desk/selectors.json</span> so Gemini Web DOM updates can be patched without recompiling.
                 </p>
               </div>
-              <div className="rounded-[8px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] p-3.5 flex items-center justify-between">
-                <span className="font-mono-tabular text-[var(--ink-primary)]">{localUrl}</span>
+              <div className="rounded-[8px] bg-[var(--bg-ground)] p-3.5 flex items-center justify-between gap-2">
+                <span className="font-mono-tabular text-[var(--ink-primary)] truncate">{localUrl}</span>
                 <button
                   type="button"
                   onClick={() => setActiveOverlay("tunnel")}
-                  className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] text-[11.5px] text-[var(--ink-primary)]"
+                  className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.06] text-[11.5px] text-[var(--ink-primary)] shrink-0"
                 >
                   Open Tunnel Wizard
                 </button>

@@ -9,6 +9,7 @@ fn main() {
         "new_chat",
         "select_conversation",
         "select_model",
+        "refresh_models",
         "stop_generation",
         "respond_permission",
         "toggle_gemini_webview",

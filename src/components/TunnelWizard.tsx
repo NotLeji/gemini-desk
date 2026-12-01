@@ -110,16 +110,16 @@ export function TunnelWizard() {
         aria-modal="true"
         aria-label="Tunnel and Gemini Connector Wizard"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[580px] rounded-[12px] bg-[var(--bg-chrome)] border border-[var(--line-interactive)] p-6 space-y-4"
+        className="w-full max-w-[580px] max-h-[90vh] overflow-y-auto rounded-[12px] bg-[var(--bg-chrome)] ring-1 ring-white/[0.08] p-5 sm:p-6 space-y-4"
       >
-        <header className="pb-3 border-b border-[var(--line-subtle)] flex items-center justify-between">
+        <header className="pb-3 border-b border-white/[0.06] flex items-center justify-between">
           <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">
             Tunnel & Gemini Connector Wizard
           </h2>
           <button
             type="button"
             onClick={() => setActiveOverlay("none")}
-            className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[#27272D] font-mono-tabular text-[11.5px] text-[var(--ink-secondary)]"
+            className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.05] font-mono-tabular text-[11.5px] text-[var(--ink-secondary)]"
           >
             Esc
           </button>
@@ -129,7 +129,7 @@ export function TunnelWizard() {
           <p className="text-[12.5px] font-medium text-[var(--ink-secondary)]">
             1. Select tunnel mode
           </p>
-          <div className="rounded-[8px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] divide-y divide-[var(--line-subtle)]">
+          <div className="rounded-[8px] bg-[var(--bg-ground)] divide-y divide-white/[0.05]">
             {options.map((opt) => {
               const selected = selectedMode === opt.id;
               const isRunningThis = tunnelStatus.active && tunnelStatus.mode.type === opt.id;
@@ -137,7 +137,7 @@ export function TunnelWizard() {
                 <div
                   key={opt.id}
                   onClick={() => setSelectedMode(opt.id)}
-                  className={`px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer relay-transition ${
+                  className={`px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer relay-transition ${
                     selected ? "bg-[var(--bg-surface)]" : "hover:bg-[var(--bg-surface)]/50"
                   }`}
                 >
@@ -161,7 +161,7 @@ export function TunnelWizard() {
                       }}
                       className={`relay-transition h-7 px-3 rounded-[6px] text-[12px] font-semibold shrink-0 ${
                         tunnelStatus.active
-                          ? "bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-ink)]"
+                          ? "bg-[var(--danger-bg)] text-[var(--danger-ink)]"
                           : "bg-[var(--cta-bg)] text-[var(--cta-ink)] disabled:opacity-40"
                       }`}
                     >
@@ -174,20 +174,20 @@ export function TunnelWizard() {
           </div>
 
           {selectedMode === "cloudflare_named" && (
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               <input
                 type="password"
                 value={cfToken}
                 onChange={(e) => setCfToken(e.target.value)}
                 placeholder="Cloudflare tunnel token"
-                className="h-8 px-2.5 rounded-[6px] bg-[var(--bg-ground)] border border-[var(--line-interactive)] font-mono-tabular text-[11.5px] text-[var(--ink-primary)]"
+                className="h-8 px-2.5 rounded-[6px] bg-[var(--bg-ground)] font-mono-tabular text-[11.5px] text-[var(--ink-primary)]"
               />
               <input
                 type="text"
                 value={cfHostname}
                 onChange={(e) => setCfHostname(e.target.value)}
                 placeholder="mcp.example.com"
-                className="h-8 px-2.5 rounded-[6px] bg-[var(--bg-ground)] border border-[var(--line-interactive)] font-mono-tabular text-[11.5px] text-[var(--ink-primary)]"
+                className="h-8 px-2.5 rounded-[6px] bg-[var(--bg-ground)] font-mono-tabular text-[11.5px] text-[var(--ink-primary)]"
               />
             </div>
           )}
@@ -203,7 +203,7 @@ export function TunnelWizard() {
           <p className="text-[12.5px] font-medium text-[var(--ink-secondary)]">
             2. Copy endpoint and Owner Password
           </p>
-          <div className="rounded-[8px] bg-[var(--bg-ground)] border border-[var(--line-subtle)] p-3.5 space-y-2.5">
+          <div className="rounded-[8px] bg-[var(--bg-ground)] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span
                 className={`font-mono-tabular text-[12px] truncate ${
@@ -216,7 +216,7 @@ export function TunnelWizard() {
                 type="button"
                 disabled={!tunnelStatus.public_url}
                 onClick={() => void copyValue("url", endpointUrl)}
-                className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] text-[11.5px] text-[var(--ink-primary)] disabled:opacity-40 shrink-0"
+                className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.06] text-[11.5px] text-[var(--ink-primary)] disabled:opacity-40 shrink-0"
               >
                 {copiedKey === "url" ? "Copied" : "Copy URL"}
               </button>
@@ -231,14 +231,14 @@ export function TunnelWizard() {
                 <button
                   type="button"
                   onClick={() => setRevealPw((v) => !v)}
-                  className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] text-[11.5px] text-[var(--ink-secondary)]"
+                  className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.06] text-[11.5px] text-[var(--ink-secondary)]"
                 >
                   {revealPw ? "Hide" : "Reveal"}
                 </button>
                 <button
                   type="button"
                   onClick={() => void copyValue("pw", ownerPassword)}
-                  className="relay-transition px-2.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--line-interactive)] text-[11.5px] text-[var(--ink-primary)]"
+                  className="relay-transition px-2.5 py-1 rounded-[6px] bg-white/[0.06] text-[11.5px] text-[var(--ink-primary)]"
                 >
                   {copiedKey === "pw" ? "Copied" : "Copy"}
                 </button>
@@ -247,24 +247,22 @@ export function TunnelWizard() {
           </div>
         </div>
 
-        <div className="space-y-2 pt-0.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <p className="text-[12.5px] font-medium text-[var(--ink-secondary)]">
-                3. Register in Gemini Web Custom Connectors
-              </p>
-              <p className="text-[11.5px] text-[var(--ink-muted)]">
-                Paste the HTTPS endpoint and approve OAuth with your Owner Password.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void openGeminiConnectors()}
-              className="relay-transition relay-cta h-8 px-3.5 rounded-[6px] bg-[var(--cta-bg)] text-[var(--cta-ink)] text-[12px] font-semibold shrink-0"
-            >
-              Open Gemini Connectors
-            </button>
+        <div className="pt-0.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <p className="text-[12.5px] font-medium text-[var(--ink-secondary)]">
+              3. Register in Gemini Web Custom Connectors
+            </p>
+            <p className="text-[11.5px] text-[var(--ink-muted)]">
+              Paste the HTTPS endpoint and approve OAuth with your Owner Password.
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => void openGeminiConnectors()}
+            className="relay-transition relay-cta h-8 px-3.5 rounded-[6px] bg-[var(--cta-bg)] text-[var(--cta-ink)] text-[12px] font-semibold shrink-0"
+          >
+            Open Gemini Connectors
+          </button>
         </div>
       </section>
     </div>
