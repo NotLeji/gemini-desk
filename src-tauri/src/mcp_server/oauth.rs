@@ -569,6 +569,9 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
 }
 
 fn is_valid_redirect_uri(raw: &str) -> bool {
+    if raw.chars().any(char::is_whitespace) {
+        return false;
+    }
     let Ok(parsed) = reqwest::Url::parse(raw) else {
         return false;
     };
