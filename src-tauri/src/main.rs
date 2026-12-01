@@ -1,5 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[allow(dead_code)]
+mod config;
+#[allow(dead_code)]
+mod db;
+#[allow(dead_code)]
+mod error;
+
 #[tauri::command]
 fn bridge_emit(_event_type: String, _payload_json: String) {}
 
