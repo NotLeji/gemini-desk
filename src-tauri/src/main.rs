@@ -8,6 +8,8 @@ mod db;
 mod error;
 #[allow(dead_code)]
 mod mcp_server;
+#[allow(dead_code)]
+mod tools;
 
 #[tauri::command]
 fn bridge_emit(_event_type: String, _payload_json: String) {}
